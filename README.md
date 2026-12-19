@@ -32,7 +32,7 @@ All asset paths use relative `./` URLs (`base: './'` in Vite) and all product ph
 ## Local Development
 
 ```bash
-npm install
+npm install --legacy-peer-deps
 npm run dev      # starts local dev server on port 3000
 npm run lint     # TypeScript type-check (tsc --noEmit)
 npm run build    # outputs production bundle + Open Agentic Web files to dist/
