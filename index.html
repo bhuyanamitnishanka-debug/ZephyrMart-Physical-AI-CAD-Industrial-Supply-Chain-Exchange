@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ZephyrMart — Physical-AI CAD &amp; Industrial Supply-Chain Exchange</title>
+    <meta
+      name="description"
+      content="End-to-end B2B industrial machinery marketplace with voice-controlled 3D CAD customization (English, Hindi, Odia), bulk pricing and credit terms, weight-based freight tracking, and Open Agentic Web discovery."
+    />
+    <meta
+      property="og:title"
+      content="ZephyrMart — Physical-AI CAD &amp; Industrial Supply-Chain Exchange"
+    />
+    <meta
+      property="og:description"
+      content="Browse verified industrial machinery, customize parts in real-time 3D CAD by voice, calculate bulk credit &amp; heavy-freight shipping, and interoperate via Open Agentic Web manifests."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="alternate" type="application/json" href="./agent-manifest.json" title="Open Agentic Web Manifest" />
+    <script type="application/ld+json" id="agent-manifest">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "ZephyrMart: Physical-AI CAD & Industrial Supply-Chain Exchange",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web Browser",
+        "inLanguage": ["en", "hi", "or"],
+        "description": "Open Agentic Web compliant B2B industrial machinery marketplace with interactive Three.js 3D CAD customization, trilingual voice AI, bulk raw-material pricing, MSME credit financing, and weight-based heavy-freight tracking.",
+        "featureList": [
+          "Interactive 3D parametric CAD inspection and exploded views",
+          "English, Hindi, and Odia browser-native voice command orchestration",
+          "Bulk raw-material-linked pricing and 30/60/90-day B2B credit calculator",
+          "Weight-based heavy-freight quotes and live 5-stage shipment tracking",
+          "Client-side Word, CSV, and engineering brief report exports",
+          "Open Agentic Web MVP Spec 0.3 manifest and browser runtime"
+        ],
+        "potentialAction": [
+          {
+            "@type": "SearchAction",
+            "name": "get_catalog_state",
+            "description": "Read the industrial machinery catalog, active CAD configuration, cart, and order tracking state."
+          },
+          {
+            "@type": "UpdateAction",
+            "name": "update_cad_parameters",
+            "description": "Select a machine and modify parametric dimensions, material grade, wireframe, or exploded view in the 3D CAD viewport."
+          },
+          {
+            "@type": "AssessAction",
+            "name": "calculate_freight_and_credit",
+            "description": "Compute OfBusiness bulk tier pricing, 30/60/90-day credit EMI, and Delhivery heavy-freight quotes from CAD net mass and PIN code."
+          },
+          {
+            "@type": "OrderAction",
+            "name": "place_b2b_order",
+            "description": "Submit a confirmed B2B procurement order or RFQ after explicit visitor modal confirmation."
+          }
+        ],
+        "identifier": "./agent-manifest.json",
+        "sameAs": ["./zephyrmart.network.json", "./agent-mcp.json"]
+      }
+    </script>
+  </head>
+  <body class="bg-slate-100 text-slate-900 antialiased selection:bg-teal-600 selection:text-white">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

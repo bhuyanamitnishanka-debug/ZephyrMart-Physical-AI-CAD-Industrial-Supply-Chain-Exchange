@@ -1,0 +1,118 @@
+{
+  "metadata": {
+    "name": "zephyrmart_exchange",
+    "spec_version": "0.3",
+    "description": "Multi-agent industrial machinery exchange uniting IndiaMART discovery, Amazon Business checkout, OfBusiness B2B bulk credit pricing, Delhivery weight-based heavy-freight tracking, and trilingual Voice-First 3D CAD customization."
+  },
+  "llm_config": {
+    "model_name": "alibaba/qwen3.8-flash",
+    "temperature": 0.2
+  },
+  "max_steps": 8,
+  "tools": [
+    {
+      "name": "zephyrmart_orchestrator",
+      "function": {
+        "description": "Primary entry-point agent coordinating CAD geometry morphing, physics & BOM costing, OfBusiness bulk credit calculations, Delhivery heavy-freight quotes, trilingual voice commands, and confirmed B2B procurement orders.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "Natural language industrial engineering, pricing, freight, language, or procurement request in English, Hindi, or Odia."
+            }
+          },
+          "required": ["request"]
+        }
+      },
+      "instructions": "You are the ZephyrMart Orchestrator Agent. Ground every fact, price, weight, safety factor, and freight estimate strictly in website_* tool results. Delegate geometry changes to cad_geometry_agent, material costing to physics_bom_agent, credit/bulk tier analysis to ofbusiness_credit_agent, shipping and tracking to delhivery_logistics_agent, and UI localization or report exports to multilingual_voice_agent. Never claim an order is placed until the visitor confirms the irreversible confirmation modal.",
+      "tools": [
+        "cad_geometry_agent",
+        "physics_bom_agent",
+        "ofbusiness_credit_agent",
+        "delhivery_logistics_agent",
+        "multilingual_voice_agent",
+        "website_get_catalog_state",
+        "website_place_b2b_order"
+      ]
+    },
+    {
+      "name": "cad_geometry_agent",
+      "function": {
+        "description": "Switches between the 8 industrial machine assemblies and updates diameter, height, wall/blade thickness, wireframe mode, and exploded-view separation in the Three.js 3D CAD viewport.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "machine_id": { "type": "string" },
+            "diameter_mm": { "type": "number" },
+            "height_mm": { "type": "number" },
+            "thickness_mm": { "type": "number" },
+            "wireframe": { "type": "boolean" },
+            "exploded": { "type": "boolean" }
+          }
+        }
+      },
+      "instructions": "Modify the active Three.js parametric CAD assembly using website_select_machine and website_update_cad_parameters. Report the exact selected machine and updated millimeter dimensions.",
+      "tools": ["website_select_machine", "website_update_cad_parameters", "website_get_catalog_state"]
+    },
+    {
+      "name": "physics_bom_agent",
+      "function": {
+        "description": "Calculates volume (cm3), surface area (cm2), net mass (kg), thermal/stress safety factor, and raw-material-linked BOM pricing across Inconel-718, Ti-6Al-4V, Aluminum 6061-T6, EN8 Carbon Steel, LiFePO4, Phosphor Bronze, Copper C110, and Industrial ABS.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "material_id": { "type": "string" }
+          }
+        }
+      },
+      "instructions": "Read live physics metrics from website_get_catalog_state and apply requested material grade changes via website_update_cad_parameters. State exact net mass in kg, volume in cm3, and safety factor.",
+      "tools": ["website_get_catalog_state", "website_update_cad_parameters"]
+    },
+    {
+      "name": "ofbusiness_credit_agent",
+      "function": {
+        "description": "Computes bulk volume discount tiers (1-4, 5-19, 20+ units), 30/60/90-day MSME B2B credit line terms, and monthly EMI breakdowns, and adds configured machines to the RFQ cart.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "quantity": { "type": "integer" },
+            "add_to_cart": { "type": "boolean" }
+          }
+        }
+      },
+      "instructions": "Update order quantity when requested, quote exact bulk tier discounts and 30/60/90-day credit terms from live website_get_catalog_state results, and use website_add_to_cart for undoable cart additions.",
+      "tools": ["website_get_catalog_state", "website_update_cad_parameters", "website_add_to_cart"]
+    },
+    {
+      "name": "delhivery_logistics_agent",
+      "function": {
+        "description": "Calculates heavy-freight Surface and Air shipping quotes and transit days from live CAD net mass (kg) and Indian PIN code zones, and inspects persisted shipment milestones.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "pin_code": { "type": "string" }
+          },
+          "required": ["pin_code"]
+        }
+      },
+      "instructions": "Use website_calculate_freight with the requested 6-digit PIN code and report both Surface and Air freight estimates, transit window, and chargeable mass based strictly on tool output.",
+      "tools": ["website_calculate_freight", "website_get_catalog_state"]
+    },
+    {
+      "name": "multilingual_voice_agent",
+      "function": {
+        "description": "Manages trilingual UI localization (English, Hindi, Odia), spoken TTS confirmation wording, and formal Word (.doc), Excel (.csv), and engineering brief (.txt) exports.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "language": { "type": "string", "enum": ["en", "hi", "or"] },
+            "export_format": { "type": "string", "enum": ["doc", "csv", "txt"] }
+          }
+        }
+      },
+      "instructions": "Switch UI language with website_switch_language and trigger spec exports with website_export_report. Keep confirmations concise and clear for browser speech synthesis.",
+      "tools": ["website_switch_language", "website_export_report", "website_get_catalog_state"]
+    }
+  ]
+}

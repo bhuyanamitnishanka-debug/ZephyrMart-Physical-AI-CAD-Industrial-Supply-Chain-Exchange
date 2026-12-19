@@ -1,0 +1,6 @@
+{
+  "name": "ZephyrMart: Physical-AI CAD & Industrial Supply-Chain Exchange",
+  "description": "End-to-end B2B industrial machinery marketplace with voice-controlled 3D CAD customization (English, Hindi, Odia), OfBusiness credit and bulk pricing, Delhivery weight-based freight tracking, and Open Agentic Web conformance.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

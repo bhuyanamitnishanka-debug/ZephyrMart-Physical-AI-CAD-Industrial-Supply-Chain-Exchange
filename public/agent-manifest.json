@@ -1,0 +1,90 @@
+{
+  "spec_version": "0.3",
+  "name": "zephyrmart_exchange",
+  "title": "ZephyrMart: Physical-AI CAD & Industrial Supply-Chain Exchange",
+  "description": "Open Agentic Web compliant B2B industrial machinery marketplace with voice-controlled 3D CAD customization (English, Hindi, Odia), OfBusiness raw-material-linked bulk pricing and credit financing, and Delhivery weight-based heavy-freight tracking.",
+  "front_man": "zephyrmart_orchestrator",
+  "hocon": "./zephyrmart.network.json",
+  "mcp": "./agent-mcp.json",
+  "bridge": "./bridge/action-bridge.html",
+  "allowed_peers": [],
+  "peer_policy": "confirm",
+  "llm_router": {
+    "mode": "visitor_funded",
+    "publisher_funded": false,
+    "default_provider": "otari",
+    "default_base_url": "https://api.otari.ai/api/v1",
+    "default_model": "alibaba/qwen3.8-flash",
+    "supported_providers": [
+      {
+        "id": "otari",
+        "label": "Mozilla Otari",
+        "base_url": "https://api.otari.ai/api/v1",
+        "default_model": "alibaba/qwen3.8-flash"
+      },
+      {
+        "id": "openrouter",
+        "label": "OpenRouter",
+        "base_url": "https://openrouter.ai/api/v1",
+        "default_model": "openai/gpt-4o-mini"
+      },
+      {
+        "id": "gemini",
+        "label": "Google Gemini (OpenAI-compat)",
+        "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+        "default_model": "gemini-2.5-flash"
+      }
+    ],
+    "local_demo_mode_available": true
+  },
+  "actions": {
+    "globalObject": "window.ZephyrAgentNetwork",
+    "agentTools": [
+      {
+        "name": "get_catalog_state",
+        "effect": "read",
+        "description": "Reads the 8 industrial machinery catalog entries, active 3D CAD parameters, calculated physics telemetry, current cart, and persisted shipments."
+      },
+      {
+        "name": "select_machine",
+        "effect": "write",
+        "description": "Loads a specific industrial machine into the interactive Three.js 3D CAD studio and resets parametric controls to its baseline."
+      },
+      {
+        "name": "update_cad_parameters",
+        "effect": "write",
+        "description": "Updates parametric diameter, height, thickness, material grade, wireframe mode, exploded view, or order quantity in the 3D CAD customizer."
+      },
+      {
+        "name": "calculate_freight",
+        "effect": "read",
+        "description": "Calculates weight-based Surface and Air heavy-freight quotes and transit estimates for a 6-digit Indian PIN code using the live CAD net mass."
+      },
+      {
+        "name": "switch_language",
+        "effect": "write",
+        "description": "Switches the workspace UI and voice AI locale between English (en), Hindi (hi), and Odia (or)."
+      },
+      {
+        "name": "add_to_cart",
+        "effect": "write",
+        "description": "Adds the currently configured machine or a specified catalog item with custom CAD specs and quantity into the B2B procurement cart."
+      },
+      {
+        "name": "export_report",
+        "effect": "read",
+        "description": "Exports an engineering specification and procurement quote as Word (.doc), Excel (.csv), or executive summary (.txt)."
+      },
+      {
+        "name": "place_b2b_order",
+        "effect": "irreversible",
+        "requires_confirmation": true,
+        "description": "Initiates an irreversible B2B order or bulk RFQ submission. Always displays an explicit browser confirmation dialog before committing."
+      }
+    ]
+  },
+  "languages": ["en", "hi", "or"],
+  "contact": {
+    "organization": "ZephyrMart Open Engineering Exchange"
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "schema_version": "1.0",
+  "server_name": "zephyrmart_exchange_mcp",
+  "description": "Browser-hosted MCP tool descriptor for ZephyrMart Open Agentic Web capabilities.",
+  "transport": "browser-action-bridge",
+  "tools": [
+    {
+      "name": "website_get_catalog_state",
+      "effect": "read",
+      "description": "Returns the 8 industrial machines, active CAD configuration, live physics telemetry, pricing tiers, freight quote, cart items, and tracked orders.",
+      "inputSchema": { "type": "object", "properties": {} }
+    },
+    {
+      "name": "website_select_machine",
+      "effect": "write",
+      "description": "Selects one of the 8 industrial machines in the 3D CAD studio.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "machineId": {
+            "type": "string",
+            "enum": ["turbojet", "bess", "spindle", "press", "gearbox", "pump", "furnace", "turbine_blade", "custom"]
+          }
+        },
+        "required": ["machineId"]
+      }
+    },
+    {
+      "name": "website_update_cad_parameters",
+      "effect": "write",
+      "description": "Updates parametric CAD dimensions, material grade, wireframe mode, exploded view, or order quantity.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "diameterMm": { "type": "number", "minimum": 40, "maximum": 1200 },
+          "heightMm": { "type": "number", "minimum": 40, "maximum": 2200 },
+          "thicknessMm": { "type": "number", "minimum": 2, "maximum": 80 },
+          "materialId": {
+            "type": "string",
+            "enum": ["inconel_718", "ti_6al_4v", "al_6061_t6", "en8_steel", "lifepo4_pack", "phosphor_bronze", "copper_c110", "abs_industrial"]
+          },
+          "quantity": { "type": "integer", "minimum": 1, "maximum": 500 },
+          "wireframe": { "type": "boolean" },
+          "exploded": { "type": "boolean" }
+        }
+      }
+    },
+    {
+      "name": "website_calculate_freight",
+      "effect": "read",
+      "description": "Computes Surface and Air heavy-freight quotes for a 6-digit Indian PIN code using the live CAD net mass.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "pinCode": { "type": "string", "pattern": "^[1-9][0-9]{5}$" }
+        },
+        "required": ["pinCode"]
+      }
+    },
+    {
+      "name": "website_switch_language",
+      "effect": "write",
+      "description": "Switches the marketplace UI and voice AI locale.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "language": { "type": "string", "enum": ["en", "hi", "or"] }
+        },
+        "required": ["language"]
+      }
+    },
+    {
+      "name": "website_add_to_cart",
+      "effect": "write",
+      "description": "Adds the active configured CAD machine to the B2B procurement cart.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "quantity": { "type": "integer", "minimum": 1, "maximum": 500 }
+        }
+      }
+    },
+    {
+      "name": "website_export_report",
+      "effect": "read",
+      "description": "Downloads a Word (.doc), Excel (.csv), or executive summary (.txt) engineering specification and quote.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "format": { "type": "string", "enum": ["doc", "csv", "txt"] }
+        },
+        "required": ["format"]
+      }
+    },
+    {
+      "name": "website_place_b2b_order",
+      "effect": "irreversible",
+      "description": "Opens the mandatory confirmation modal before committing an irreversible B2B order or bulk RFQ.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "companyName": { "type": "string" },
+          "pinCode": { "type": "string" },
+          "financingTerm": { "type": "string", "enum": ["instant", "credit_30", "credit_60", "credit_90"] },
+          "freightMode": { "type": "string", "enum": ["surface", "air"] }
+        }
+      }
+    }
+  ]
+}
