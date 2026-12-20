@@ -68,23 +68,81 @@ The **AxiomCAD Interactive Demo** (`https://bhuyanamitnishanka-debug.github.io/A
 
 ---
 
+## Open Agentic Web Challenge & Devpost
+
+Built as part of **[The Open Agentic Web Challenge](https://github.com/cognizant-ai-labs/agentic-web)** by Cognizant AI Labs (`#Devpost #OpenAgenticWeb #PhysicalAI #CAD #SupplyChain #AIAgents`).
+
+- **Inspiration**: Industrial sourcing, 3D CAD visualization, and engineering training are usually fragmented across closed desktop tools. ZephyrMart explores how open, interoperable web standards make them accessible directly in the browser.
+- **What It Does**: Unites an 11-model parametric 3D CAD Studio, B2B RFQ & credit/freight simulator, 8-discipline Engineering Academy (including Layout Engineering), trilingual voice AI (`en` / `hi` / `or`), and machine-readable Open Agentic Web manifests.
+- **How We Built It**: React 19, TypeScript, Vite (`base: './'`), Tailwind CSS v4, and bundled Three.js (`OrbitControls`, `RoomEnvironment`, `STLExporter`) deployed automatically via GitHub Actions (`.github/workflows/deploy-pages.yml`).
+- **Challenges & Next Steps**: Resolved cross-tool peer conflicts and offline/subpath asset loading for GitHub Pages while keeping all pricing, FEA safety factors, and exports honestly labeled as client-side demo estimates.
+
+---
+
+## Yantra-Scan3D IDE Workflow & CAD Export Pack
+
+Inspired by companion project **[Yantra-Scan3D IDE](https://bhuyanamitnishanka-debug.github.io/Yantra-Scan3D-IDE/)**, the **AI CAD Studio** includes client-side **sketch-to-CAD reference overlay** and a multi-format **CAD & 3D Print Export Pack** (zero backend required):
+
+| Format | Output | Notes |
+| --- | --- | --- |
+| **STL Mesh** | `.stl` (binary) | Direct Three.js geometry export via bundled `STLExporter` |
+| **STEP AP214** | `.step` (ISO-10303-21) | `FACETED_BREP` shell with Y-up → Z-up millimeter conversion |
+| **FreeCAD Macro** | `.FCMacro` | Editable Python macro encoding shell & bolted flange envelope |
+| **CadQuery / TextoCAD** | `.py` | Editable Python script for `cq-editor` or CLI export |
+| **OpenSCAD** | `.scad` | Editable parametric source with `$fn`, bore & bolt-circle variables |
+
+- **In-Browser Printability Check**: Computes signed-triangle volume, mm bounding box, estimated PLA/PETG weight (`g`), rough print time, and 250×250×250 mm desktop bed fit (labeled `Est.`).
+- **Local Sketch Overlay**: Upload a hand-drawn sketch or blueprint photo right inside the 3D Studio with opacity control — files stay strictly inside your browser.
+
+---
+
 ## Open Agentic Web Conformance
 
-Public discovery and bridge files are copied automatically into the site root at build time:
+All public agentic descriptors are served directly from the site root on GitHub Pages:
 
 | File | Purpose |
 | --- | --- |
-| `./agent-manifest.json` | MVP Spec v0.3 site manifest listing the front agent, allowed peers, LLM router options, and actions |
-| `./zephyrmart.network.json` | Data-only 5-agent network definition (CAD, Physics/BOM, OfBusiness Credit, Delhivery Logistics, Multilingual Voice) |
-| `./agent-mcp.json` | Browser-hosted MCP tool descriptor schema (`read`, `write`, and confirmation-gated `irreversible` effects) |
+| `./agent-manifest.json` | MVP Spec v0.3 site manifest (`name: "zephyrmart"`, `front_man: "zephyrmart_assistant"`, `hocon: "zephyrmart.network.json"`) |
+| `./zephyrmart.network.json` | Agent network definition using `alibaba/qwen3.8-flash` and the four canonical `website_*` tools |
+| `./agent-mcp.json` | MCP `2025-03-26` tool descriptor schema matching real TypeScript enums (`read`, `write`, `irreversible`) |
+| `./site-actions.js` | Browser bridge registering `get_catalog_state`, `update_cad_parameters`, `calculate_freight_and_credit`, and `place_b2b_order` via `window.ZephyrBridge` |
 | `./bridge/action-bridge.html` | Action bridge page for cross-site Open Agentic Web interoperability |
 | `./bridge/bridge-actions.js` | Shared read and origin-allowlisted action declarations |
 
-Global browser hooks exposed for external agent inspection:
+### Exposed Canonical Actions (`agentTools`)
 
-- `window.ZephyrAgentNetwork` — read catalog/state, switch machines, update CAD parameters, switch CAD/AR-VR modes, calculate freight, open engineering courses, export reports, and trigger confirmation-gated RFQ orders.
-- `window.ZephyrApp` — `getState()`, `updateCostEstimate()`, `setLanguage()`, `setCadMode()`, `openCourse()`, and `exportReport()`.
-- Inline `<script type="application/ld+json" id="agent-manifest">` inside `index.html`.
-- One-click **Download Companion `.json` Manifests** helper available inside the **Specs & Exports** tab and **AI Model Settings** modal.
+1. **`get_catalog_state`** (`read`) — Reads the 11-item machinery catalog, active 3D CAD parameters, mass telemetry, cart items, and B2B order status.
+2. **`update_cad_parameters`** (`write`) — Updates `machineId`, `materialId`, `diameterMm`, `heightMm`, `thicknessMm`, `quantity`, `wireframe`, `exploded`, `thermalHeatmap`, or `sectionCut` in the 3D viewport.
+3. **`calculate_freight_and_credit`** (`read`) — Computes bulk tier pricing, 30/60/90-day MSME credit terms (`instant`, `credit_30`, `credit_60`, `credit_90`), and 6-digit PIN-code heavy-freight quotes (`surface`, `air`).
+4. **`place_b2b_order`** (`irreversible`) — Opens ZephyrMart's explicit browser confirmation modal (`OrderConfirmModal`) before recording a local B2B order.
 
-No private source code, server secrets, or API keys are committed to this repository.
+### Quick Verification Guide for Judges
+
+1. **Open the Live App**: Visit [ZephyrMart on GitHub Pages](https://bhuyanamitnishanka-debug.github.io/ZephyrMart-Physical-AI-CAD-Industrial-Supply-Chain-Exchange/).
+2. **Test Instant Local Agent Mode (No API Key Required)**: Open **AI Agent Center** or **AI CAD Studio** and run `"Switch to exploded view and set material to Titanium"` or `"Calculate freight to PIN 754202 for 5 units"`.
+3. **Test BYOK (Otari / OpenAI-Compatible) Mode**: Click the settings profile button / gear icon to connect an Otari (`https://api.otari.ai/api/v1`, model `alibaba/qwen3.8-flash`) or custom OpenAI-compatible key. Keys stay strictly in browser `localStorage`.
+4. **Verify Human-in-the-Loop Confirmation**: Trigger a B2B order via the RFQ cart or agent console (`place_b2b_order`) to verify the confirmation modal blocks execution until explicitly confirmed.
+5. **Inspect Public Manifests**: Click `agent-manifest.json`, `zephyrmart.network.json`, `agent-mcp.json`, and `site-actions.js` in the footer to verify valid responses.
+
+---
+
+## Companion Portfolio & Research Ecosystem
+
+Built by **Amit Nishanka Bhuyan** (`@bhuyanamitnishanka-debug`) as part of an open browser-native engineering and Physical-AI portfolio:
+
+| Project | Focus | Links |
+| --- | --- | --- |
+| **Vasuki-Indicus MotionVerse** | Browser-native 75-joint AI motion capture, YouTube VLC/MX sync, `.BVH`/`.JSON`/WebXR export & LCD framebuffer lab | [Live Demo](https://bhuyanamitnishanka-debug.github.io/Vasuki-Indicus-MotionVerse/) |
+| **Industrial B2B Command Center** | Turnkey MSME micro-factory setup & voice-AI multi-channel B2B sales autopilot (PWA) | [Live Demo](https://bhuyanamitnishanka-debug.github.io/Industrial-B2B-Command-Center/) · [Source](https://github.com/bhuyanamitnishanka-debug/Industrial-B2B-Command-Center) |
+| **AxiomCAD Demo** | Interactive Planetary Gearbox, Hydro Data Center & 6-DOF Robotic Arm (merged into ZephyrMart) | [Live Demo](https://bhuyanamitnishanka-debug.github.io/AxiomCAD-Demo/) |
+| **Yantra-Scan3D IDE** | Sketch-to-CAD workflow & multi-format `.STL`/`.STEP`/FreeCAD/CadQuery/OpenSCAD exports | [Live Demo](https://bhuyanamitnishanka-debug.github.io/Yantra-Scan3D-IDE/) |
+| **OCP-TwinGuard-3D** | Browser-native React, TypeScript & Three.js digital-twin verification lab | [Source](https://github.com/bhuyanamitnishanka-debug/OCP-TwinGuard-3D) |
+| **NH-16 Twin City Eco Smart Corridor** | Smart corridor planning & infrastructure visualization | [Source](https://github.com/bhuyanamitnishanka-debug/NH-16-Twin-City-Eco-Smart-Corridor) |
+| **Silicon Light: The Hardware Evolution Lab** | Interactive hardware architecture & evolution simulator | [Source](https://github.com/bhuyanamitnishanka-debug/Silicon-Light-The-Hardware-Evolution-Lab) |
+| **Steam to Train Interactive Engineering Museum** | Interactive historical & mechanical engineering museum | [Source](https://github.com/bhuyanamitnishanka-debug/Steam-to-Train-Interactive-Engineering-Museum) |
+
+---
+
+## Disclaimer
+
+ZephyrMart is an illustrative engineering and supply-chain prototype. 3D CAD geometry, FEA/thermal overlays, pricing tiers, credit terms, and freight estimates are client-side simulations stored in browser `localStorage`; no real financial transactions, certified engineering analyses, or physical shipments are processed. No private source code, server secrets, or API keys are committed to this repository.

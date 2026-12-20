@@ -40,18 +40,19 @@
           "Bulk raw-material-linked pricing and 30/60/90-day B2B credit calculator",
           "Weight-based heavy-freight quotes and live 5-stage shipment tracking",
           "Client-side Word, CSV, and engineering brief report exports",
+          "Yantra-Scan3D CAD export pack: STL, ISO-10303-21 AP214 STEP, FreeCAD, CadQuery, OpenSCAD",
           "Open Agentic Web MVP Spec 0.3 manifest and browser runtime"
         ],
         "potentialAction": [
           {
             "@type": "SearchAction",
             "name": "get_catalog_state",
-            "description": "Read the industrial machinery catalog, active CAD configuration, cart, and order tracking state."
+            "description": "Read the 11-item industrial machinery catalog, active CAD configuration, cart, and order tracking state."
           },
           {
             "@type": "UpdateAction",
             "name": "update_cad_parameters",
-            "description": "Select a machine and modify parametric dimensions, material grade, wireframe, or exploded view in the 3D CAD viewport."
+            "description": "Select a machine and modify parametric dimensions, material grade, wireframe, section cut, or exploded view in the 3D CAD viewport."
           },
           {
             "@type": "AssessAction",
@@ -71,6 +72,7 @@
   </head>
   <body class="bg-[#F8FAFC] text-[#142238] antialiased selection:bg-[#FFC400] selection:text-[#142238]">
     <div id="root"></div>
+    <script defer src="./site-actions.js"></script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

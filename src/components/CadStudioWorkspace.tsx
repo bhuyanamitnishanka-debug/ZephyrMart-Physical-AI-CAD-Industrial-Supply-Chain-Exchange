@@ -1,20 +1,24 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   ChevronDown,
   ChevronUp,
   Download,
+  FileCode2,
   FileSpreadsheet,
   Flame,
   FolderTree,
   Glasses,
+  ImagePlus,
   Layers,
   Mic,
   MicOff,
+  Printer,
   Scissors,
   Send,
   ShoppingCart,
   Sliders,
   Sparkles,
+  X,
 } from 'lucide-react';
 import {
   AgentMessage,
@@ -30,7 +34,8 @@ import {
 import { MACHINES, MATERIALS } from '../data/catalog';
 import { Translations } from '../data/i18n';
 import { formatInr, formatUsd } from '../lib/engineering';
-import { CadViewport } from './cad/CadViewport';
+import { CadViewport, CadViewportApi } from './cad/CadViewport';
+import { CadExportFormat, PrintabilityMetrics } from '../lib/cadExporters';
 
 interface CadStudioWorkspaceProps {
   config: CadConfig;
@@ -51,7 +56,10 @@ interface CadStudioWorkspaceProps {
   onToggleVoice: () => void;
   onExportBom: (format: 'doc' | 'csv' | 'txt') => void;
   onExportStl: () => void;
+  onExportCadFormat: (format: CadExportFormat) => void;
+  onGetPrintability: () => PrintabilityMetrics | null;
   onRegisterStlExporter: (fn: (() => void) | null) => void;
+  onRegisterCadApi: (api: CadViewportApi | null) => void;
 }
 
 const ASSEMBLY_TREE: Record<MachineId, string[]> = {
@@ -87,10 +95,36 @@ export function CadStudioWorkspace({
   onToggleVoice,
   onExportBom,
   onExportStl,
+  onExportCadFormat,
+  onGetPrintability,
   onRegisterStlExporter,
+  onRegisterCadApi,
 }: CadStudioWorkspaceProps) {
   const [drawerOpen, setDrawerOpen] = useState(true);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [printStats, setPrintStats] = useState<PrintabilityMetrics | null>(null);
+  const [sketchUrl, setSketchUrl] = useState<string | null>(null);
+  const [sketchOpacity, setSketchOpacity] = useState(0.45);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [prompt, setPrompt] = useState('');
+
+  const handleSketchUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (sketchUrl) URL.revokeObjectURL(sketchUrl);
+    setSketchUrl(URL.createObjectURL(file));
+    e.target.value = '';
+  };
+
+  const handleClearSketch = () => {
+    if (sketchUrl) URL.revokeObjectURL(sketchUrl);
+    setSketchUrl(null);
+  };
+
+  const handleRefreshPrintability = () => {
+    const metrics = onGetPrintability();
+    setPrintStats(metrics);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -179,7 +213,23 @@ export function CadStudioWorkspace({
           </button>
         </div>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/*"
+            onChange={handleSketchUpload}
+            className="hidden"
+          />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-[#142238] whitespace-nowrap cursor-pointer"
+            title="Overlay a local sketch or blueprint image (stays in your browser)"
+          >
+            <ImagePlus className="w-3.5 h-3.5" />
+            Sketch Ref
+          </button>
           <button
             type="button"
             onClick={() => onExportBom('csv')}
@@ -188,14 +238,54 @@ export function CadStudioWorkspace({
             <FileSpreadsheet className="w-3.5 h-3.5" />
             BOM (.csv)
           </button>
-          <button
-            type="button"
-            onClick={onExportStl}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#FFC400] hover:bg-[#eab308] px-3 py-1.5 text-xs font-semibold text-[#142238] whitespace-nowrap cursor-pointer"
-          >
-            <Download className="w-3.5 h-3.5" />
-            Export STL
-          </button>
+
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setExportOpen((v) => !v)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#FFC400] hover:bg-[#eab308] px-3 py-1.5 text-xs font-semibold text-[#142238] whitespace-nowrap cursor-pointer"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Export CAD Pack
+              <ChevronDown className="w-3 h-3" />
+            </button>
+            {exportOpen && (
+              <div
+                className="absolute right-0 mt-1.5 w-60 rounded-xl bg-white border border-slate-200 shadow-xl z-30 py-1.5 text-xs"
+                onMouseLeave={() => setExportOpen(false)}
+              >
+                <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                  Yantra-Scan3D Export Pack (Est.)
+                </div>
+                {(
+                  [
+                    ['stl', 'STL Mesh Preview', '.stl binary'],
+                    ['step', 'STEP AP214 (FACETED_BREP)', '.step Z-up'],
+                    ['fcmacro', 'FreeCAD Parametric Macro', '.FCMacro'],
+                    ['cadquery', 'CadQuery / TextoCAD Script', '.py'],
+                    ['openscad', 'OpenSCAD Parametric Source', '.scad'],
+                  ] as Array<[CadExportFormat, string, string]>
+                ).map(([fmt, title, ext]) => (
+                  <button
+                    key={fmt}
+                    type="button"
+                    onClick={() => {
+                      setExportOpen(false);
+                      if (fmt === 'stl') onExportStl();
+                      else onExportCadFormat(fmt);
+                    }}
+                    className="w-full px-3 py-2 text-left hover:bg-amber-50 flex items-center justify-between gap-2 text-[#142238] cursor-pointer"
+                  >
+                    <span className="inline-flex items-center gap-2 truncate">
+                      <FileCode2 className="w-3.5 h-3.5 text-[#c99700] shrink-0" />
+                      <span className="truncate font-medium">{title}</span>
+                    </span>
+                    <span className="font-mono-num text-[10px] text-slate-500 shrink-0">{ext}</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -254,21 +344,55 @@ export function CadStudioWorkspace({
 
         {/* Center Panel (~55% -> 6 cols on xl): Hero Graphite 3D CAD Viewport */}
         <div className="xl:col-span-6 space-y-3">
-          <CadViewport
-            config={config}
-            machine={machine}
-            material={material}
-            telemetry={telemetry}
-            t={tCad}
-            heightClass="h-[420px] lg:h-[510px]"
-            onToggleWireframe={() => onUpdateConfig({ wireframe: !config.wireframe })}
-            onToggleExploded={() => onUpdateConfig({ exploded: !config.exploded })}
-            onToggleAutoRotate={() => onUpdateConfig({ autoRotate: !config.autoRotate })}
-            onToggleArVr={() => onUpdateConfig({ arVrMode: !config.arVrMode })}
-            onToggleHeatmap={() => onUpdateConfig({ thermalHeatmap: !config.thermalHeatmap })}
-            onToggleSectionCut={() => onUpdateConfig({ sectionCut: !config.sectionCut })}
-            onRegisterStlExporter={onRegisterStlExporter}
-          />
+          <div className="relative">
+            <CadViewport
+              config={config}
+              machine={machine}
+              material={material}
+              telemetry={telemetry}
+              t={tCad}
+              heightClass="h-[420px] lg:h-[510px]"
+              onToggleWireframe={() => onUpdateConfig({ wireframe: !config.wireframe })}
+              onToggleExploded={() => onUpdateConfig({ exploded: !config.exploded })}
+              onToggleAutoRotate={() => onUpdateConfig({ autoRotate: !config.autoRotate })}
+              onToggleArVr={() => onUpdateConfig({ arVrMode: !config.arVrMode })}
+              onToggleHeatmap={() => onUpdateConfig({ thermalHeatmap: !config.thermalHeatmap })}
+              onToggleSectionCut={() => onUpdateConfig({ sectionCut: !config.sectionCut })}
+              onRegisterStlExporter={onRegisterStlExporter}
+              onRegisterCadApi={onRegisterCadApi}
+            />
+
+            {sketchUrl && (
+              <>
+                <img
+                  src={sketchUrl}
+                  alt="Uploaded sketch reference overlay"
+                  className="pointer-events-none absolute inset-0 w-full h-full object-contain rounded-xl"
+                  style={{ opacity: sketchOpacity }}
+                />
+                <div className="absolute top-14 left-3 z-20 flex items-center gap-2 rounded-lg bg-[#0e141c]/90 border border-slate-700 px-2.5 py-1.5 text-[10px] text-slate-200">
+                  <span>Sketch Opacity</span>
+                  <input
+                    type="range"
+                    min={0.1}
+                    max={0.9}
+                    step={0.05}
+                    value={sketchOpacity}
+                    onChange={(e) => setSketchOpacity(Number(e.target.value))}
+                    className="w-16 accent-[#FFC400]"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleClearSketch}
+                    className="text-slate-400 hover:text-white cursor-pointer"
+                    aria-label="Remove sketch overlay"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
 
           {/* Expandable Bottom AI Command Drawer */}
           <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
@@ -491,6 +615,52 @@ export function CadStudioWorkspace({
             >
               Download Word Spec ({machine.name[lang].slice(0, 14)}...)
             </button>
+
+            {/* Yantra-Scan3D FDM Printability Estimator */}
+            <div className="pt-2.5 border-t border-slate-100 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#142238]">
+                  <Printer className="w-3.5 h-3.5 text-[#c99700]" />
+                  3D Printability Check
+                </span>
+                <button
+                  type="button"
+                  onClick={handleRefreshPrintability}
+                  className="text-[10px] font-semibold text-[#c99700] hover:text-[#142238] cursor-pointer"
+                >
+                  {printStats ? 'Recalc' : 'Calculate'}
+                </button>
+              </div>
+              {printStats ? (
+                <div className="rounded-lg bg-slate-50 border border-slate-200 p-2.5 text-[10px] font-mono-num space-y-1 text-slate-700">
+                  <div className="flex justify-between">
+                    <span>Envelope</span>
+                    <span>
+                      {printStats.bboxMm.x}×{printStats.bboxMm.y}×{printStats.bboxMm.z} mm
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>PLA / PETG (Est.)</span>
+                    <span>
+                      {printStats.plaWeightG}g / {printStats.petgWeightG}g
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Est. Print Time</span>
+                    <span>
+                      {Math.floor(printStats.estPrintMinutes / 60)}h {printStats.estPrintMinutes % 60}m
+                    </span>
+                  </div>
+                  <div className={`pt-0.5 text-[10px] font-sans ${printStats.bedFitOk ? 'text-emerald-700' : 'text-amber-700'}`}>
+                    {printStats.fitNote}
+                  </div>
+                </div>
+              ) : (
+                <p className="text-[10px] text-slate-500">
+                  Compute signed-triangle volume, mm bounds, and est. PLA/PETG print time directly in the browser.
+                </p>
+              )}
+            </div>
           </div>
         </aside>
       </div>

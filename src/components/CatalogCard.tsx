@@ -47,6 +47,9 @@ export function CatalogCard({
 
   return (
     <article
+      data-part-id={machine.id}
+      data-part-sku={machine.sku}
+      data-part-title={machine.name.en}
       className={`group flex flex-col bg-white rounded-xl overflow-hidden transition-all duration-200 hover:-translate-y-0.5 ${
         isSelected
           ? 'ring-2 ring-[#FFC400] shadow-md border border-transparent'
@@ -141,6 +144,7 @@ export function CatalogCard({
               </button>
               <button
                 type="button"
+                data-add-part={machine.id}
                 onClick={() => onQuickAdd(machine)}
                 className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 px-3 py-2 text-xs font-semibold text-[#142238] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
               >

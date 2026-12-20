@@ -4,17 +4,19 @@ import {
   ArrowRight,
   Box,
   Calculator,
+  ChevronDown,
   ChevronRight,
   Download,
-  ExternalLink,
+  FileCode2,
   FileSpreadsheet,
   FileText,
   GraduationCap,
   Layers,
+  ListChecks,
+  Maximize2,
   Send,
   Sparkles,
   Truck,
-  Zap,
 } from 'lucide-react';
 import {
   CadConfig,
@@ -27,7 +29,8 @@ import {
 } from '../types/zephyr';
 import { MACHINES } from '../data/catalog';
 import { Translations } from '../data/i18n';
-import { CadViewport } from './cad/CadViewport';
+import { CadExportFormat } from '../lib/cadExporters';
+import { CadViewport, CadViewportApi } from './cad/CadViewport';
 import { CatalogCard } from './CatalogCard';
 
 interface OverviewDashboardProps {
@@ -51,37 +54,17 @@ interface OverviewDashboardProps {
   onSendAiPrompt: (prompt: string) => void;
   onExport: (format: 'doc' | 'csv' | 'txt') => void;
   onExportStl: () => void;
+  onExportCadFormat: (format: CadExportFormat) => void;
   onRegisterStlExporter: (fn: (() => void) | null) => void;
+  onRegisterCadApi: (api: CadViewportApi | null) => void;
 }
 
-type CopilotMode = 'design' | 'analyze' | 'optimize' | 'manufacture';
-
-const COPILOT_PROMPTS: Record<CopilotMode, string[]> = {
-  design: [
-    'Switch to 6-DOF robotic arm',
-    'Load Hydro Data Center pod',
-    'Toggle exploded assembly view',
-    'Enable section cut cutaway',
-  ],
-  analyze: [
-    'Enable thermal heat-map overlay',
-    'Switch to CATIA simulation mode',
-    'Calculate safety factor & mass',
-    'Switch to AutoCAD drafting wireframe',
-  ],
-  optimize: [
-    'Switch material to Titanium Ti-6Al-4V',
-    'Switch material to Al 6061-T6',
-    'Compare bulk credit & EMI cost',
-    'Download STL preview mesh',
-  ],
-  manufacture: [
-    'Open Layout Engineering course',
-    'Quote freight to 754202',
-    'Export Excel BOM (.csv)',
-    'Add 5 units to RFQ cart',
-  ],
-};
+const SUGGESTED_PROMPTS = [
+  'Optimize this design for lower weight?',
+  'Run structural & thermal simulation',
+  'Suggest alternative materials',
+  'Prepare manufacturing RFQ',
+];
 
 export function OverviewDashboard({
   config,
@@ -104,10 +87,12 @@ export function OverviewDashboard({
   onSendAiPrompt,
   onExport,
   onExportStl,
+  onExportCadFormat,
   onRegisterStlExporter,
+  onRegisterCadApi,
 }: OverviewDashboardProps) {
-  const [copilotMode, setCopilotMode] = useState<CopilotMode>('design');
   const [promptInput, setPromptInput] = useState('');
+  const [exportOpen, setExportOpen] = useState(false);
 
   const academyPct = totalModules > 0 ? Math.round((completedModules / totalModules) * 100) : 0;
   const featuredMachines: MachineSpec[] = [
@@ -133,7 +118,7 @@ export function OverviewDashboard({
             Welcome to Zephyr<span className="text-[#c99700]">Mart</span>
           </h1>
           <p className="mt-1 text-sm text-slate-600">
-            Discover, Design, Validate, Source and Manufacture — with AI and CAD.
+            Design · Validate · Source · Manufacture — all in one platform.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-slate-600">
@@ -151,165 +136,136 @@ export function OverviewDashboard({
         </div>
       </section>
 
-      {/* Row 1: 4 Real-Data KPI Cards (zero fabricated stats) */}
+      {/* Row 1: 4 Real-Data KPI Cards with subtle tinted badges (zero fabricated stats) */}
       <section className="grid grid-cols-2 xl:grid-cols-4 gap-3.5">
         <button
           type="button"
           onClick={() => onNavigateTab('marketplace')}
-          className="group bg-white border border-slate-200 hover:border-[#FFC400] rounded-xl p-4 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
+          className="group bg-[#FFFBF0] border border-amber-200/70 hover:border-[#FFC400] rounded-xl p-4 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-[#c99700] border border-amber-100 shrink-0">
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-100 text-[#9a7200] shrink-0">
               <Box className="w-5 h-5" />
             </span>
             <div className="min-w-0">
               <div className="font-mono-num text-xl font-bold text-[#142238]">{MACHINES.length}</div>
-              <div className="text-xs text-slate-500 truncate">Demo Equipment</div>
+              <div className="text-xs text-slate-600 truncate">Demo Equipment</div>
             </div>
           </div>
-          <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-[#142238] shrink-0" />
+          <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#142238] shrink-0" />
         </button>
 
         <button
           type="button"
           onClick={() => onNavigateTab('cad_studio')}
-          className="group bg-white border border-slate-200 hover:border-[#FFC400] rounded-xl p-4 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
+          className="group bg-[#F3F8FE] border border-sky-200/70 hover:border-sky-400 rounded-xl p-4 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-[#c99700] border border-amber-100 shrink-0">
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-100 text-sky-700 shrink-0">
               <Layers className="w-5 h-5" />
             </span>
             <div className="min-w-0">
               <div className="font-mono-num text-xl font-bold text-[#142238] truncate">
                 {activeMachine.sku.replace('ZM-', '')}
               </div>
-              <div className="text-xs text-slate-500 truncate">Active CAD Model</div>
+              <div className="text-xs text-slate-600 truncate">Active CAD Model</div>
             </div>
           </div>
-          <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-[#142238] shrink-0" />
+          <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#142238] shrink-0" />
         </button>
 
         <button
           type="button"
           onClick={() => onNavigateTab('supply_chain')}
-          className="group bg-white border border-slate-200 hover:border-[#FFC400] rounded-xl p-4 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
+          className="group bg-[#FEF5F6] border border-rose-200/70 hover:border-rose-400 rounded-xl p-4 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-[#c99700] border border-amber-100 shrink-0">
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-rose-100 text-rose-700 shrink-0">
               <FileText className="w-5 h-5" />
             </span>
             <div className="min-w-0">
               <div className="font-mono-num text-xl font-bold text-[#142238]">
                 {rfqUnits + orderCount}
               </div>
-              <div className="text-xs text-slate-500 truncate">RFQs &amp; Local Orders</div>
+              <div className="text-xs text-slate-600 truncate">RFQs &amp; Local Orders</div>
             </div>
           </div>
-          <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-[#142238] shrink-0" />
+          <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#142238] shrink-0" />
         </button>
 
         <button
           type="button"
           onClick={() => onNavigateTab('academy')}
-          className="group bg-white border border-slate-200 hover:border-[#FFC400] rounded-xl p-4 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
+          className="group bg-[#F2FBF5] border border-emerald-200/70 hover:border-emerald-400 rounded-xl p-4 flex items-center justify-between gap-3 text-left transition-colors cursor-pointer"
         >
           <div className="flex items-center gap-3 min-w-0">
-            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-[#c99700] border border-amber-100 shrink-0">
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700 shrink-0">
               <GraduationCap className="w-5 h-5" />
             </span>
             <div className="min-w-0">
               <div className="font-mono-num text-xl font-bold text-[#142238]">{academyPct}%</div>
-              <div className="text-xs text-slate-500 truncate">
+              <div className="text-xs text-slate-600 truncate">
                 Academy ({completedModules}/{totalModules})
               </div>
             </div>
           </div>
-          <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-[#142238] shrink-0" />
+          <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-[#142238] shrink-0" />
         </button>
       </section>
 
-      {/* Row 2: 65% Current Project Interactive 3D CAD Preview + 35% AI Engineering Assistant */}
+      {/* Row 2: Hero Dark-Slate Current Project Showcase (65%) + AI Engineering Assistant (35%) */}
       <section className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-stretch">
-        {/* 65% CAD Preview Card */}
-        <div className="xl:col-span-8 bg-white border border-slate-200 rounded-xl p-4 flex flex-col gap-3">
-          <div className="flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <Box className="w-4 h-4 text-[#c99700] shrink-0" />
-              <h2 className="font-display text-sm font-semibold text-[#142238] truncate">
-                Current Project: {activeMachine.name[lang]}
-              </h2>
-              <span className="hidden sm:inline-block text-[10px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600 whitespace-nowrap">
-                Illustrative 3D
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() => onNavigateTab('cad_studio')}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#142238] hover:text-[#c99700] whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              Open Studio
-              <ExternalLink className="w-3.5 h-3.5" />
-            </button>
-          </div>
+        {/* Dark-Slate Hero Current Project Card */}
+        <div className="xl:col-span-8 bg-[#142238] text-white border border-[#1f314d] rounded-2xl p-4 sm:p-5 flex flex-col gap-4 shadow-sm">
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-stretch flex-1">
+            {/* Left Specs Summary Column */}
+            <div className="md:col-span-5 flex flex-col justify-between gap-3">
+              <div>
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="inline-block rounded-md bg-[#FFC400] px-2.5 py-0.5 text-[11px] font-bold text-[#142238]">
+                    Current Project
+                  </span>
+                  <span className="text-[10px] font-mono-num text-slate-300">Illustrative 3D</span>
+                </div>
+                <h2 className="font-display text-xl sm:text-2xl font-bold leading-tight text-white">
+                  {activeMachine.name[lang]}
+                </h2>
+                <p className="text-xs text-slate-300 mt-1">CAD · Customize · Simulate</p>
+              </div>
 
-          <div className="flex flex-col sm:flex-row gap-3 flex-1">
-            {/* Vertical mode strip matching mockup */}
-            <div className="flex sm:flex-col gap-1.5 sm:w-[76px] shrink-0">
-              <button
-                type="button"
-                onClick={() => onUpdateConfig({ cadMode: 'solidworks', thermalHeatmap: false })}
-                className={`flex-1 sm:flex-none flex sm:flex-col items-center justify-center gap-1 px-2 py-2.5 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
-                  config.cadMode === 'solidworks' && !config.thermalHeatmap
-                    ? 'bg-[#FFC400] text-[#142238] border-[#eab308]'
-                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                }`}
-              >
-                <Box className="w-4 h-4" />
-                CAD
-              </button>
-              <button
-                type="button"
-                onClick={() => onUpdateConfig({ cadMode: 'catia', thermalHeatmap: true })}
-                className={`flex-1 sm:flex-none flex sm:flex-col items-center justify-center gap-1 px-2 py-2.5 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
-                  config.thermalHeatmap
-                    ? 'bg-[#FFC400] text-[#142238] border-[#eab308]'
-                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                }`}
-              >
-                <Activity className="w-4 h-4" />
-                Simulate
-              </button>
-              <button
-                type="button"
-                onClick={() => onUpdateConfig({ sectionCut: !config.sectionCut })}
-                className={`flex-1 sm:flex-none flex sm:flex-col items-center justify-center gap-1 px-2 py-2.5 rounded-lg text-[11px] font-semibold border transition-colors cursor-pointer ${
-                  config.sectionCut
-                    ? 'bg-[#FFC400] text-[#142238] border-[#eab308]'
-                    : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-                }`}
-              >
-                <Layers className="w-4 h-4" />
-                Section
-              </button>
-              <button
-                type="button"
-                onClick={() => onExport('csv')}
-                className="flex-1 sm:flex-none flex sm:flex-col items-center justify-center gap-1 px-2 py-2.5 rounded-lg text-[11px] font-semibold border bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100 transition-colors cursor-pointer"
-              >
-                <FileSpreadsheet className="w-4 h-4" />
-                BOM
-              </button>
+              <dl className="space-y-2 text-xs font-mono-num pt-2 border-t border-white/10">
+                <div className="flex items-center justify-between">
+                  <dt className="text-slate-400 font-sans">Mass (est.)</dt>
+                  <dd className="text-white font-semibold">{telemetry.netMassKg} kg</dd>
+                </div>
+                <div className="flex items-center justify-between">
+                  <dt className="text-slate-400 font-sans">Ø / Width</dt>
+                  <dd className="text-white font-semibold">{config.diameterMm} mm</dd>
+                </div>
+                <div className="flex items-center justify-between">
+                  <dt className="text-slate-400 font-sans">Height / Length</dt>
+                  <dd className="text-white font-semibold">{config.heightMm} mm</dd>
+                </div>
+                <div className="flex items-center justify-between">
+                  <dt className="text-slate-400 font-sans">Material</dt>
+                  <dd className="text-[#FFC400] font-semibold">{activeMaterial.shortName}</dd>
+                </div>
+                <div className="flex items-center justify-between">
+                  <dt className="text-slate-400 font-sans">Safety Factor (est.)</dt>
+                  <dd className="text-emerald-300 font-semibold">{telemetry.safetyFactor}×</dd>
+                </div>
+              </dl>
             </div>
 
-            {/* Live Graphite 3D CAD Viewport + Key Specs sidebar */}
-            <div className="relative flex-1 min-w-0">
+            {/* Right Interactive 3D CAD Viewport */}
+            <div className="md:col-span-7 relative min-w-0">
               <CadViewport
                 config={config}
                 machine={activeMachine}
                 material={activeMaterial}
                 telemetry={telemetry}
                 t={tCad}
-                heightClass="h-[310px] sm:h-[340px]"
+                heightClass="h-[260px] md:h-[290px]"
                 hideTopSpec
                 onToggleWireframe={() => onUpdateConfig({ wireframe: !config.wireframe })}
                 onToggleExploded={() => onUpdateConfig({ exploded: !config.exploded })}
@@ -318,49 +274,103 @@ export function OverviewDashboard({
                 onToggleHeatmap={() => onUpdateConfig({ thermalHeatmap: !config.thermalHeatmap })}
                 onToggleSectionCut={() => onUpdateConfig({ sectionCut: !config.sectionCut })}
                 onRegisterStlExporter={onRegisterStlExporter}
+                onRegisterCadApi={onRegisterCadApi}
               />
 
-              {/* Compact top-left mode label */}
-              <div className="pointer-events-none absolute top-3 left-3 rounded-lg bg-[#0e141c]/90 border border-slate-700/75 px-2.5 py-1.5 text-[11px] font-mono-num text-[#FFC400]">
-                {config.cadMode === 'autocad'
-                  ? 'AutoCAD Drafting'
-                  : config.cadMode === 'catia'
-                    ? 'CATIA Simulation'
-                    : 'SolidWorks 3D'}{' '}
-                · {activeMaterial.shortName}
-              </div>
+              <button
+                type="button"
+                onClick={() => onNavigateTab('cad_studio')}
+                className="absolute top-2.5 right-2.5 p-1.5 rounded-lg bg-[#0e141c]/90 border border-slate-700/80 text-slate-200 hover:text-[#FFC400] cursor-pointer"
+                title="Expand in full AI CAD Studio"
+                aria-label="Expand in AI CAD Studio"
+              >
+                <Maximize2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
 
-              {/* Compact Key Specs overlay (clearly labeled Est.) */}
-              <div className="hidden md:block pointer-events-none absolute top-3 right-3 w-44 rounded-lg bg-[#0e141c]/90 border border-slate-700/75 p-2.5 text-[11px]">
-                <div className="font-semibold text-white pb-1 mb-1.5 border-b border-slate-700/70 flex items-center justify-between">
-                  <span>Key Specs</span>
-                  <span className="text-[9px] text-[#FFC400] font-mono-num">EST.</span>
+          {/* Bottom 4-Action Bar */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={() => onNavigateTab('cad_studio')}
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#FFC400] hover:bg-[#eab308] text-[#142238] px-3 py-2.5 text-xs font-bold transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <Box className="w-3.5 h-3.5" />
+              Open in CAD Studio
+            </button>
+            <button
+              type="button"
+              onClick={() => onUpdateConfig({ cadMode: 'catia', thermalHeatmap: !config.thermalHeatmap })}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-lg border px-3 py-2.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                config.thermalHeatmap
+                  ? 'border-[#FFC400] bg-[#FFC400]/15 text-[#FFC400]'
+                  : 'border-white/20 bg-white/5 hover:bg-white/10 text-white'
+              }`}
+            >
+              <Activity className="w-3.5 h-3.5" />
+              Simulate
+            </button>
+            <button
+              type="button"
+              onClick={() => onExport('csv')}
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/20 bg-white/5 hover:bg-white/10 text-white px-3 py-2.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <ListChecks className="w-3.5 h-3.5" />
+              Generate BOM
+            </button>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setExportOpen((v) => !v)}
+                className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/20 bg-white/5 hover:bg-white/10 text-white px-3 py-2.5 text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                Export
+                <ChevronDown className="w-3 h-3" />
+              </button>
+              {exportOpen && (
+                <div
+                  className="absolute bottom-full right-0 mb-1.5 w-56 rounded-xl bg-white border border-slate-200 shadow-xl z-30 py-1.5 text-xs text-[#142238]"
+                  onMouseLeave={() => setExportOpen(false)}
+                >
+                  <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                    CAD Export Pack (Est.)
+                  </div>
+                  {(
+                    [
+                      ['stl', 'STL Preview', '.stl'],
+                      ['step', 'STEP AP214', '.step'],
+                      ['fcmacro', 'FreeCAD Macro', '.FCMacro'],
+                      ['cadquery', 'CadQuery Script', '.py'],
+                      ['openscad', 'OpenSCAD Source', '.scad'],
+                    ] as Array<[CadExportFormat, string, string]>
+                  ).map(([fmt, label, ext]) => (
+                    <button
+                      key={fmt}
+                      type="button"
+                      onClick={() => {
+                        setExportOpen(false);
+                        if (fmt === 'stl') onExportStl();
+                        else onExportCadFormat(fmt);
+                      }}
+                      className="w-full px-3 py-1.5 hover:bg-amber-50 flex items-center justify-between gap-2 text-left cursor-pointer"
+                    >
+                      <span className="inline-flex items-center gap-2">
+                        <FileCode2 className="w-3.5 h-3.5 text-[#c99700]" />
+                        {label}
+                      </span>
+                      <span className="font-mono-num text-[10px] text-slate-500">{ext}</span>
+                    </button>
+                  ))}
                 </div>
-                <div className="space-y-1 font-mono-num text-slate-300">
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">Mass</span>
-                    <span>{telemetry.netMassKg} kg</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">Ø / W</span>
-                    <span>{config.diameterMm} mm</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">H / L</span>
-                    <span>{config.heightMm} mm</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-slate-400">SF (Est.)</span>
-                    <span className="text-emerald-300">{telemetry.safetyFactor}×</span>
-                  </div>
-                </div>
-              </div>
+              )}
             </div>
           </div>
         </div>
 
         {/* 35% AI Engineering Assistant */}
-        <div className="xl:col-span-4 bg-white border border-slate-200 rounded-xl p-4 flex flex-col">
+        <div className="xl:col-span-4 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 flex flex-col">
           <div className="flex items-center justify-between gap-2 mb-3">
             <h2 className="font-display text-sm font-semibold text-[#142238] flex items-center gap-1.5">
               <Sparkles className="w-4 h-4 text-[#c99700]" />
@@ -375,42 +385,18 @@ export function OverviewDashboard({
             </button>
           </div>
 
-          <div className="grid grid-cols-4 gap-1 p-1 rounded-lg bg-slate-100 border border-slate-200 mb-3">
-            {(
-              [
-                ['design', 'Design'],
-                ['analyze', 'Analyze'],
-                ['optimize', 'Optimize'],
-                ['manufacture', 'Make'],
-              ] as const
-            ).map(([mode, label]) => (
-              <button
-                key={mode}
-                type="button"
-                onClick={() => setCopilotMode(mode)}
-                className={`py-1.5 rounded-md text-[11px] font-semibold transition-colors cursor-pointer ${
-                  copilotMode === mode
-                    ? 'bg-[#FFC400] text-[#142238]'
-                    : 'text-slate-600 hover:text-[#142238]'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          <div className="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 text-xs text-slate-700 leading-relaxed mb-3 line-clamp-3">
+          <div className="rounded-xl bg-sky-50 border border-sky-100 px-3.5 py-2.5 text-xs text-[#142238] leading-relaxed mb-3 line-clamp-3">
             {lastAssistantReply}
           </div>
 
-          <div className="space-y-1.5 mb-3 flex-1">
-            {COPILOT_PROMPTS[copilotMode].map((prompt) => (
+          <div className="space-y-2 mb-3 flex-1">
+            {SUGGESTED_PROMPTS.map((prompt) => (
               <button
                 key={prompt}
                 type="button"
                 disabled={agentBusy}
                 onClick={() => onSendAiPrompt(prompt)}
-                className="w-full text-left px-3 py-2 rounded-lg border border-slate-200 bg-white hover:border-[#FFC400] hover:bg-amber-50/40 text-xs font-medium text-[#142238] transition-colors cursor-pointer disabled:opacity-50"
+                className="w-full text-left px-3 py-2.5 rounded-lg border border-slate-200 bg-white hover:border-[#FFC400] hover:bg-amber-50/40 text-xs font-medium text-[#142238] transition-colors cursor-pointer disabled:opacity-50"
               >
                 {prompt}
               </button>
@@ -437,96 +423,72 @@ export function OverviewDashboard({
         </div>
       </section>
 
-      {/* Row 3: 65% Featured Marketplace (3 cards) + 35% Quick Actions (2x3 grid) */}
-      <section className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
-        <div className="xl:col-span-8 bg-white border border-slate-200 rounded-xl p-4 space-y-3.5">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-sm font-semibold text-[#142238]">
-              Featured from Marketplace
-            </h2>
-            <button
-              type="button"
-              onClick={() => onNavigateTab('marketplace')}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#142238] hover:text-[#c99700] cursor-pointer whitespace-nowrap"
-            >
-              View All ({MACHINES.length})
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-            {featuredMachines.map((m) => (
-              <CatalogCard
-                key={m.id}
-                machine={m}
-                lang={lang}
-                compact
-                isSelected={config.machineId === m.id}
-                t={tCatalog}
-                onInspect={(target) => {
-                  onSelectMachine(target.id);
-                  onNavigateTab('cad_studio');
-                }}
-                onQuickAdd={onQuickAdd}
-              />
-            ))}
-          </div>
-        </div>
-
-        <div className="xl:col-span-4 bg-white border border-slate-200 rounded-xl p-4 space-y-3.5">
-          <h2 className="font-display text-sm font-semibold text-[#142238] flex items-center gap-1.5">
-            <Zap className="w-4 h-4 text-[#c99700]" />
-            Quick Actions
+      {/* Row 3: Featured in Marketplace (3 cards) */}
+      <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-display text-sm font-semibold text-[#142238]">
+            Featured in Marketplace
           </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-2 gap-2.5">
-            <button
-              type="button"
-              onClick={() => onExport('csv')}
-              className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:border-[#FFC400] hover:bg-amber-50/40 p-3.5 text-center transition-colors cursor-pointer"
-            >
-              <FileSpreadsheet className="w-5 h-5 text-[#c99700]" />
-              <span className="text-xs font-semibold text-[#142238]">Generate BOM</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigateTab('cad_studio')}
-              className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:border-[#FFC400] hover:bg-amber-50/40 p-3.5 text-center transition-colors cursor-pointer"
-            >
-              <Calculator className="w-5 h-5 text-[#c99700]" />
-              <span className="text-xs font-semibold text-[#142238]">Estimate Cost</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onQuickAdd(activeMachine)}
-              className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:border-[#FFC400] hover:bg-amber-50/40 p-3.5 text-center transition-colors cursor-pointer"
-            >
-              <FileText className="w-5 h-5 text-[#c99700]" />
-              <span className="text-xs font-semibold text-[#142238]">Create RFQ</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigateTab('supply_chain')}
-              className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:border-[#FFC400] hover:bg-amber-50/40 p-3.5 text-center transition-colors cursor-pointer"
-            >
-              <Truck className="w-5 h-5 text-[#c99700]" />
-              <span className="text-xs font-semibold text-[#142238]">Track Shipment</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigateTab('academy')}
-              className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:border-[#FFC400] hover:bg-amber-50/40 p-3.5 text-center transition-colors cursor-pointer"
-            >
-              <GraduationCap className="w-5 h-5 text-[#c99700]" />
-              <span className="text-xs font-semibold text-[#142238]">Continue Course</span>
-            </button>
-            <button
-              type="button"
-              onClick={onExportStl}
-              className="flex flex-col items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:border-[#FFC400] hover:bg-amber-50/40 p-3.5 text-center transition-colors cursor-pointer"
-            >
-              <Download className="w-5 h-5 text-[#c99700]" />
-              <span className="text-xs font-semibold text-[#142238]">Export STL</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => onNavigateTab('marketplace')}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-[#142238] hover:text-[#c99700] cursor-pointer whitespace-nowrap"
+          >
+            Explore Marketplace ({MACHINES.length})
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {featuredMachines.map((m) => (
+            <CatalogCard
+              key={m.id}
+              machine={m}
+              lang={lang}
+              compact
+              isSelected={config.machineId === m.id}
+              t={tCatalog}
+              onInspect={(target) => {
+                onSelectMachine(target.id);
+                onNavigateTab('cad_studio');
+              }}
+              onQuickAdd={onQuickAdd}
+            />
+          ))}
+        </div>
+      </section>
+
+      {/* Row 4: Horizontal 5-Step Engineering Workflow Strip */}
+      <section className="bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-3">
+        <h2 className="font-display text-sm font-semibold text-[#142238]">
+          Quick Actions — Your Engineering Workflow
+        </h2>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+          {[
+            { label: 'Generate BOM', icon: FileSpreadsheet, action: () => onExport('csv') },
+            { label: 'Estimate Manufacturing Cost', icon: Calculator, action: () => onNavigateTab('cad_studio') },
+            { label: 'Create RFQ', icon: FileText, action: () => onQuickAdd(activeMachine) },
+            { label: 'Track Shipment', icon: Truck, action: () => onNavigateTab('supply_chain') },
+            { label: 'Continue Course', icon: GraduationCap, action: () => onNavigateTab('academy') },
+          ].map((step, idx, arr) => {
+            const Icon = step.icon;
+            return (
+              <div key={step.label} className="flex items-center gap-2 min-w-0">
+                <button
+                  type="button"
+                  onClick={step.action}
+                  className="flex-1 h-full flex flex-col items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:border-[#FFC400] hover:bg-amber-50/40 px-3 py-3 text-center transition-colors cursor-pointer"
+                >
+                  <Icon className="w-5 h-5 text-[#142238]" />
+                  <span className="text-xs font-semibold text-[#142238] leading-snug">
+                    {step.label}
+                  </span>
+                </button>
+                {idx < arr.length - 1 && (
+                  <ChevronRight className="hidden lg:block w-4 h-4 text-slate-300 shrink-0" />
+                )}
+              </div>
+            );
+          })}
         </div>
       </section>
     </div>

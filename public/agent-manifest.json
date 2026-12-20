@@ -1,85 +1,148 @@
 {
   "spec_version": "0.3",
-  "name": "zephyrmart_exchange",
-  "title": "ZephyrMart: Physical-AI CAD & Industrial Supply-Chain Exchange",
-  "description": "Open Agentic Web compliant B2B industrial machinery marketplace with voice-controlled 3D CAD customization (English, Hindi, Odia), OfBusiness raw-material-linked bulk pricing and credit financing, and Delhivery weight-based heavy-freight tracking.",
-  "front_man": "zephyrmart_orchestrator",
-  "hocon": "./zephyrmart.network.json",
-  "mcp": "./agent-mcp.json",
-  "bridge": "./bridge/action-bridge.html",
-  "allowed_peers": [],
-  "peer_policy": "confirm",
+  "name": "zephyrmart",
+  "title": "ZephyrMart — Physical-AI CAD & Industrial Supply-Chain Exchange",
+  "description": "Open Agentic Web compliant B2B industrial machinery marketplace with interactive Three.js 3D CAD customization (SolidWorks/AutoCAD/CATIA modes, thermal heatmap, section cut, exploded view), trilingual voice AI (English, Hindi, Odia), bulk pricing, 30/60/90-day MSME credit financing, and weight-based heavy-freight tracking.",
+  "front_man": "zephyrmart_assistant",
+  "hocon": "zephyrmart.network.json",
+  "mcp": "agent-mcp.json",
+  "bridge": "bridge/action-bridge.html",
+  "site_actions": "site-actions.js",
+  "peer_policy": "open",
+  "allowed_peers": ["*"],
   "llm_router": {
-    "mode": "visitor_funded",
-    "publisher_funded": false,
-    "default_provider": "otari",
-    "default_base_url": "https://api.otari.ai/api/v1",
+    "default_url": "https://api.otari.ai/api/v1",
     "default_model": "alibaba/qwen3.8-flash",
-    "supported_providers": [
-      {
-        "id": "otari",
-        "label": "Mozilla Otari",
-        "base_url": "https://api.otari.ai/api/v1",
-        "default_model": "alibaba/qwen3.8-flash"
-      },
-      {
-        "id": "openrouter",
-        "label": "OpenRouter",
-        "base_url": "https://openrouter.ai/api/v1",
-        "default_model": "openai/gpt-4o-mini"
-      },
-      {
-        "id": "gemini",
-        "label": "Google Gemini (OpenAI-compat)",
-        "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
-        "default_model": "gemini-2.5-flash"
-      }
-    ],
+    "publisher_funded": false,
+    "mode": "visitor_funded",
     "local_demo_mode_available": true
   },
   "actions": {
-    "globalObject": "window.ZephyrAgentNetwork",
+    "globalObject": "window.ZephyrBridge",
     "agentTools": [
       {
         "name": "get_catalog_state",
+        "description": "Read the 11-item industrial machinery catalog, active 3D CAD configuration, mass telemetry, cart items, and B2B order tracking state.",
         "effect": "read",
-        "description": "Reads the 8 industrial machinery catalog entries, active 3D CAD parameters, calculated physics telemetry, current cart, and persisted shipments."
-      },
-      {
-        "name": "select_machine",
-        "effect": "write",
-        "description": "Loads a specific industrial machine into the interactive Three.js 3D CAD studio and resets parametric controls to its baseline."
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "category": {
+              "type": "string",
+              "enum": ["all", "aerospace", "energy", "machinery", "precision"],
+              "description": "Optional machinery category filter."
+            },
+            "order_id": {
+              "type": "string",
+              "description": "Optional B2B order ID to inspect 5-stage shipment tracking."
+            }
+          }
+        }
       },
       {
         "name": "update_cad_parameters",
+        "description": "Select an industrial machine and modify parametric dimensions (diameterMm, heightMm, thicknessMm), materialId, wireframe, exploded view, thermalHeatmap, or sectionCut in the 3D CAD viewport.",
         "effect": "write",
-        "description": "Updates parametric diameter, height, thickness, material grade, wireframe mode, exploded view, or order quantity in the 3D CAD customizer."
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "machineId": {
+              "type": "string",
+              "enum": ["turbojet", "bess", "spindle", "press", "gearbox", "pump", "furnace", "turbine_blade", "hydro_dc", "robot_arm", "custom"],
+              "description": "Machine identifier (e.g., turbojet, hydro_dc, robot_arm)."
+            },
+            "materialId": {
+              "type": "string",
+              "enum": ["inconel_718", "ti_6al_4v", "al_6061_t6", "en8_steel", "lifepo4_pack", "phosphor_bronze", "copper_c110", "abs_industrial"],
+              "description": "Industrial alloy or material identifier."
+            },
+            "diameterMm": {
+              "type": "number",
+              "description": "Component diameter or width in millimeters."
+            },
+            "heightMm": {
+              "type": "number",
+              "description": "Component height or length in millimeters."
+            },
+            "thicknessMm": {
+              "type": "number",
+              "description": "Wall or blade thickness in millimeters."
+            },
+            "quantity": {
+              "type": "integer",
+              "description": "Unit quantity."
+            },
+            "wireframe": {
+              "type": "boolean",
+              "description": "Toggle CAD wireframe view."
+            },
+            "exploded": {
+              "type": "boolean",
+              "description": "Toggle exploded assembly view."
+            },
+            "thermalHeatmap": {
+              "type": "boolean",
+              "description": "Toggle thermal stress heatmap overlay."
+            },
+            "sectionCut": {
+              "type": "boolean",
+              "description": "Toggle cross-section cut view."
+            }
+          }
+        }
       },
       {
-        "name": "calculate_freight",
+        "name": "calculate_freight_and_credit",
+        "description": "Compute OfBusiness bulk tier pricing, 30/60/90-day MSME credit terms, and Delhivery heavy-freight quotes from CAD net mass and 6-digit PIN code.",
         "effect": "read",
-        "description": "Calculates weight-based Surface and Air heavy-freight quotes and transit estimates for a 6-digit Indian PIN code using the live CAD net mass."
-      },
-      {
-        "name": "switch_language",
-        "effect": "write",
-        "description": "Switches the workspace UI and voice AI locale between English (en), Hindi (hi), and Odia (or)."
-      },
-      {
-        "name": "add_to_cart",
-        "effect": "write",
-        "description": "Adds the currently configured machine or a specified catalog item with custom CAD specs and quantity into the B2B procurement cart."
-      },
-      {
-        "name": "export_report",
-        "effect": "read",
-        "description": "Exports an engineering specification and procurement quote as Word (.doc), Excel (.csv), or executive summary (.txt)."
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "quantity": {
+              "type": "integer",
+              "description": "Order quantity for bulk pricing."
+            },
+            "financingTerm": {
+              "type": "string",
+              "enum": ["instant", "credit_30", "credit_60", "credit_90"],
+              "description": "Selected B2B financing term."
+            },
+            "freightMode": {
+              "type": "string",
+              "enum": ["surface", "air"],
+              "description": "Heavy-freight transport mode."
+            },
+            "pinCode": {
+              "type": "string",
+              "description": "6-digit Indian delivery PIN code (default 754202)."
+            }
+          }
+        }
       },
       {
         "name": "place_b2b_order",
+        "description": "Submit a confirmed B2B procurement order or RFQ after explicit visitor modal confirmation.",
         "effect": "irreversible",
         "requires_confirmation": true,
-        "description": "Initiates an irreversible B2B order or bulk RFQ submission. Always displays an explicit browser confirmation dialog before committing."
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "companyName": {
+              "type": "string",
+              "description": "Buyer company or engineering lab name."
+            },
+            "pinCode": {
+              "type": "string",
+              "description": "6-digit delivery PIN code."
+            },
+            "financingTerm": {
+              "type": "string",
+              "enum": ["instant", "credit_30", "credit_60", "credit_90"],
+              "description": "Selected MSME credit term."
+            }
+          },
+          "required": ["companyName", "pinCode"]
+        }
       }
     ]
   },

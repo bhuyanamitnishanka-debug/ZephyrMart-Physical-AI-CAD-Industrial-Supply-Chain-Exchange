@@ -26,6 +26,7 @@ interface SidebarNavProps {
     totalModules: number;
   };
   onSelectTab: (tab: WorkspaceTab) => void;
+  onSelectProject?: (machineId: 'turbojet' | 'hydro_dc' | 'robot_arm' | 'gearbox') => void;
   onCloseMobile: () => void;
   onOpenSettings: () => void;
   onOpenHelp: () => void;
@@ -45,6 +46,7 @@ export function SidebarNav({
   mobileOpen,
   counts,
   onSelectTab,
+  onSelectProject,
   onCloseMobile,
   onOpenSettings,
   onOpenHelp,
@@ -175,6 +177,36 @@ export function SidebarNav({
             </span>
           </button>
         </div>
+
+        {onSelectProject && (
+          <div className="mt-4 pt-3 border-t border-white/10">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5 px-2">
+              Quick Projects
+            </div>
+            <div className="space-y-0.5 text-xs">
+              {(
+                [
+                  ['turbojet', 'Turbojet Assembly'],
+                  ['hydro_dc', 'Hydro Data Center'],
+                  ['robot_arm', '6-DOF Robot Arm'],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    onSelectProject(id);
+                    onCloseMobile();
+                  }}
+                  className="w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-slate-300 hover:bg-white/8 hover:text-white cursor-pointer text-left"
+                >
+                  <FolderOpen className="w-3.5 h-3.5 text-[#FFC400]/80 shrink-0" />
+                  <span className="truncate">{label}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Bottom utilities */}

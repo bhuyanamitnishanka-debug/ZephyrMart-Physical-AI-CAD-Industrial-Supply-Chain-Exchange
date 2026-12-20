@@ -49,6 +49,8 @@ import {
   exportWordSpec,
 } from './lib/exports';
 import { parseLocalCommand, runByokLlmCommand } from './lib/agentEngine';
+import { CadExportFormat, PrintabilityMetrics } from './lib/cadExporters';
+import { CadViewportApi } from './components/cad/CadViewport';
 import { SidebarNav } from './components/SidebarNav';
 import { OverviewDashboard } from './components/OverviewDashboard';
 import { CadStudioWorkspace } from './components/CadStudioWorkspace';
@@ -140,6 +142,7 @@ function nowTime(): string {
 
 declare global {
   interface Window {
+    ZephyrBridge?: Record<string, (args?: Record<string, unknown>) => unknown>;
     ZephyrAgentNetwork?: Record<string, unknown>;
     ZephyrApp?: Record<string, unknown>;
     SpeechRecognition?: new () => {
@@ -184,6 +187,7 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
 
   const stlExporterRef = useRef<(() => void) | null>(null);
+  const cadApiRef = useRef<CadViewportApi | null>(null);
 
   const [agents, setAgents] = useState<AgentStatus[]>(() =>
     DEFAULT_AGENTS.map((a) => ({
@@ -215,6 +219,10 @@ export default function App() {
     stlExporterRef.current = fn;
   }, []);
 
+  const handleRegisterCadApi = useCallback((api: CadViewportApi | null) => {
+    cadApiRef.current = api;
+  }, []);
+
   const triggerStlExport = useCallback(() => {
     if (stlExporterRef.current) {
       stlExporterRef.current();
@@ -224,6 +232,31 @@ export default function App() {
       showToast('Open the 3D CAD Studio viewport to download STL.');
     }
   }, [showToast]);
+
+  const triggerCadExport = useCallback(
+    (format: CadExportFormat) => {
+      if (cadApiRef.current) {
+        cadApiRef.current.exportFormat(format);
+        const labelMap: Record<CadExportFormat, string> = {
+          stl: '.stl mesh preview',
+          step: '.step AP214 preview',
+          fcmacro: 'FreeCAD .FCMacro',
+          cadquery: 'CadQuery .py script',
+          openscad: 'OpenSCAD .scad source',
+        };
+        showToast(`Downloaded ${labelMap[format]} (illustrative)`);
+      } else {
+        setActiveTab('cad_studio');
+        showToast('Open AI CAD Studio to export 3D files.');
+      }
+    },
+    [showToast],
+  );
+
+  const handleGetPrintability = useCallback((): PrintabilityMetrics | null => {
+    if (!cadApiRef.current) return null;
+    return cadApiRef.current.getPrintability();
+  }, []);
 
   // Persist user state to browser localStorage
   useEffect(() => {
@@ -698,6 +731,131 @@ export default function App() {
       openTab: (tab: WorkspaceTab) => setActiveTab(tab),
       exportReport: (format: 'doc' | 'csv' | 'txt') => handleExport(format),
       exportStl: () => triggerStlExport(),
+      exportCad: (format: CadExportFormat) => triggerCadExport(format),
+    };
+    window.ZephyrBridge = {
+      getCatalogState: (params = {}) => {
+        const categoryFilter = typeof params.category === 'string' ? params.category : undefined;
+        const orderIdFilter = typeof params.order_id === 'string' ? params.order_id : undefined;
+        const machines = MACHINES.filter((m) =>
+          !categoryFilter || categoryFilter === 'all' ? true : m.category === categoryFilter,
+        ).map((m) => ({
+          id: m.id,
+          sku: m.sku,
+          name: m.name.en,
+          category: m.category,
+          defaultMaterial: m.defaultMaterial,
+          baseDimensions: m.baseDimensions,
+        }));
+        const matchedOrders = orderIdFilter
+          ? orders.filter((o) => o.id === orderIdFilter || o.trackingId === orderIdFilter)
+          : orders;
+        return {
+          machines,
+          activeCadConfig: cadConfig,
+          telemetry,
+          cart,
+          orders: matchedOrders,
+          pinCode,
+          financingTerm,
+          freightMode,
+        };
+      },
+
+      updateCadParameters: (params = {}) => {
+        let nextMachine = activeMachine;
+        if (typeof params.machineId === 'string') {
+          const valid = MACHINES.find((m) => m.id === params.machineId);
+          if (valid) {
+            nextMachine = valid;
+            selectMachine(valid.id);
+          }
+        }
+        const patch: Partial<CadConfig> = {};
+        if (typeof params.materialId === 'string') patch.materialId = params.materialId as MaterialId;
+        if (typeof params.diameterMm === 'number') patch.diameterMm = params.diameterMm;
+        if (typeof params.heightMm === 'number') patch.heightMm = params.heightMm;
+        if (typeof params.thicknessMm === 'number') patch.thicknessMm = params.thicknessMm;
+        if (typeof params.quantity === 'number') patch.quantity = Math.min(500, Math.max(1, params.quantity));
+        if (typeof params.wireframe === 'boolean') patch.wireframe = params.wireframe;
+        if (typeof params.exploded === 'boolean') patch.exploded = params.exploded;
+        if (typeof params.thermalHeatmap === 'boolean') patch.thermalHeatmap = params.thermalHeatmap;
+        if (typeof params.sectionCut === 'boolean') patch.sectionCut = params.sectionCut;
+
+        setCadConfig((prev) => ({ ...prev, ...patch }));
+        setActiveTab('cad_studio');
+        return {
+          status: 'updated',
+          machineId: nextMachine.id,
+          applied: patch,
+        };
+      },
+
+      calculateFreightAndCredit: (params = {}) => {
+        const nextPin = typeof params.pinCode === 'string' ? params.pinCode.replace(/\D/g, '').slice(0, 6) || pinCode : pinCode;
+        const nextTerm: FinancingTerm =
+          params.financingTerm === 'instant' ||
+          params.financingTerm === 'credit_30' ||
+          params.financingTerm === 'credit_60' ||
+          params.financingTerm === 'credit_90'
+            ? params.financingTerm
+            : financingTerm;
+        const nextMode: FreightMode =
+          params.freightMode === 'surface' || params.freightMode === 'air' ? params.freightMode : freightMode;
+        const nextQty = typeof params.quantity === 'number' ? Math.min(500, Math.max(1, params.quantity)) : cadConfig.quantity;
+
+        if (typeof params.pinCode === 'string') setPinCode(nextPin);
+        if (params.financingTerm) setFinancingTerm(nextTerm);
+        if (params.freightMode) setFreightMode(nextMode);
+        if (typeof params.quantity === 'number') {
+          setCadConfig((prev) => ({ ...prev, quantity: nextQty }));
+        }
+
+        const nextConfig = { ...cadConfig, quantity: nextQty };
+        const nextTelemetry = computeTelemetry(nextConfig, activeMachine, activeMaterial);
+        const totalMassKg = nextTelemetry.netMassKg * nextQty;
+        const nextFreight = computeFreightQuote(totalMassKg, nextPin);
+
+        return {
+          status: 'calculated',
+          pinCode: nextPin,
+          financingTerm: nextTerm,
+          freightMode: nextMode,
+          totalMassKg: Number(totalMassKg.toFixed(2)),
+          telemetry: nextTelemetry,
+          freightQuote: nextFreight,
+          selectedCreditOption:
+            nextTelemetry.creditOptions.find((c) => c.term === nextTerm) ?? nextTelemetry.creditOptions[0],
+        };
+      },
+
+      placeB2bOrder: (params = {}) => {
+        if (typeof params.companyName === 'string') setCompanyName(params.companyName);
+        if (typeof params.pinCode === 'string') setPinCode(params.pinCode.replace(/\D/g, '').slice(0, 6) || pinCode);
+        if (
+          params.financingTerm === 'instant' ||
+          params.financingTerm === 'credit_30' ||
+          params.financingTerm === 'credit_60' ||
+          params.financingTerm === 'credit_90'
+        ) {
+          setFinancingTerm(params.financingTerm);
+        }
+
+        // Ensure at least the currently configured CAD machine is in the cart before opening confirmation
+        if (cart.length === 0) {
+          addItemToCart(activeMachine, cadConfig, telemetry);
+        }
+
+        // Trigger ZephyrMart's native OrderConfirmModal for human-in-the-loop confirmation
+        setCartOpen(true);
+        setConfirmOpen(true);
+
+        return {
+          status: 'awaiting_modal_confirmation',
+          companyName: typeof params.companyName === 'string' ? params.companyName : companyName,
+          pinCode: typeof params.pinCode === 'string' ? params.pinCode : pinCode,
+        };
+      },
     };
   }, [
     activeTab,
@@ -705,9 +863,12 @@ export default function App() {
     telemetry,
     activeFreight,
     cart,
-    orders.length,
+    orders,
     lang,
     pinCode,
+    financingTerm,
+    freightMode,
+    companyName,
     activeCourseId,
     completedModuleIds.length,
     selectMachine,
@@ -716,6 +877,7 @@ export default function App() {
     addItemToCart,
     handleExport,
     triggerStlExport,
+    triggerCadExport,
   ]);
 
   const totalCartUnits = cart.reduce((s, i) => s + i.quantity, 0);
@@ -737,6 +899,10 @@ export default function App() {
           totalModules,
         }}
         onSelectTab={setActiveTab}
+        onSelectProject={(machineId) => {
+          selectMachine(machineId);
+          setActiveTab('cad_studio');
+        }}
         onCloseMobile={() => setMobileMenuOpen(false)}
         onOpenSettings={() => setSettingsOpen(true)}
         onOpenHelp={() => setHelpOpen(true)}
@@ -863,7 +1029,9 @@ export default function App() {
               onSendAiPrompt={(txt) => void executeAgentCommand(txt, false)}
               onExport={handleExport}
               onExportStl={triggerStlExport}
+              onExportCadFormat={triggerCadExport}
               onRegisterStlExporter={handleRegisterStlExporter}
+              onRegisterCadApi={handleRegisterCadApi}
             />
           )}
 
@@ -955,7 +1123,10 @@ export default function App() {
               onToggleVoice={handleVoiceToggle}
               onExportBom={handleExport}
               onExportStl={triggerStlExport}
+              onExportCadFormat={triggerCadExport}
+              onGetPrintability={handleGetPrintability}
               onRegisterStlExporter={handleRegisterStlExporter}
+              onRegisterCadApi={handleRegisterCadApi}
             />
           )}
 
@@ -1078,6 +1249,9 @@ export default function App() {
               </a>
               <a href="./agent-mcp.json" target="_blank" rel="noreferrer" className="hover:text-[#142238]">
                 agent-mcp.json
+              </a>
+              <a href="./site-actions.js" target="_blank" rel="noreferrer" className="hover:text-[#142238]">
+                site-actions.js
               </a>
             </div>
           </div>

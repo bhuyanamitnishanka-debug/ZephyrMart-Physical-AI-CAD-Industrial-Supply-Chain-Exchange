@@ -20,6 +20,20 @@ import { CadConfig, MachineSpec, MaterialSpec, TelemetrySnapshot } from '../../t
 import { Translations } from '../../data/i18n';
 import { AssemblyHandle, buildMachineAssembly } from './machineAssemblies';
 import { BlueprintSvg } from './BlueprintSvg';
+import {
+  CadExportFormat,
+  computePrintabilityMetrics,
+  exportCadQueryScript,
+  exportFreeCadMacro,
+  exportOpenScadSource,
+  exportStepFromObject3D,
+  PrintabilityMetrics,
+} from '../../lib/cadExporters';
+
+export interface CadViewportApi {
+  exportFormat: (format: CadExportFormat) => void;
+  getPrintability: () => PrintabilityMetrics | null;
+}
 
 interface CadViewportProps {
   config: CadConfig;
@@ -36,6 +50,7 @@ interface CadViewportProps {
   onToggleHeatmap: () => void;
   onToggleSectionCut: () => void;
   onRegisterStlExporter?: (fn: (() => void) | null) => void;
+  onRegisterCadApi?: (api: CadViewportApi | null) => void;
 }
 
 const DEFAULT_CAM_POS = new THREE.Vector3(3.5, 2.55, 4.2);
@@ -77,6 +92,7 @@ export function CadViewport({
   onToggleHeatmap,
   onToggleSectionCut,
   onRegisterStlExporter,
+  onRegisterCadApi,
 }: CadViewportProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [webglFallback, setWebglFallback] = useState(false);
@@ -86,12 +102,14 @@ export function CadViewport({
     config,
     machine,
     material,
+    telemetry,
     explodeCurrent: config.exploded ? 1 : 0,
     resetCameraGoal: null as null | { pos: THREE.Vector3; target: THREE.Vector3 },
   });
   stateRef.current.config = config;
   stateRef.current.machine = machine;
   stateRef.current.material = material;
+  stateRef.current.telemetry = telemetry;
 
   const sceneRef = useRef<{
     scene: THREE.Scene;
@@ -359,6 +377,35 @@ export function CadViewport({
       URL.revokeObjectURL(url);
     };
 
+    const cadApi: CadViewportApi = {
+      exportFormat: (format: CadExportFormat) => {
+        const ref = sceneRef.current;
+        const { machine: mac, material: mat, config: cfg, telemetry: tel } = stateRef.current;
+        if (format === 'stl') {
+          exportStl();
+          return;
+        }
+        if (format === 'step') {
+          if (ref?.assembly) exportStepFromObject3D(ref.assembly.root, mac, cfg);
+          return;
+        }
+        if (format === 'fcmacro') {
+          exportFreeCadMacro(mac, mat, cfg, tel);
+          return;
+        }
+        if (format === 'cadquery') {
+          exportCadQueryScript(mac, mat, cfg, tel);
+          return;
+        }
+        exportOpenScadSource(mac, mat, cfg, tel);
+      },
+      getPrintability: () => {
+        const ref = sceneRef.current;
+        if (!ref?.assembly) return null;
+        return computePrintabilityMetrics(ref.assembly.root, stateRef.current.config);
+      },
+    };
+
     let renderBusy = false;
     let renderDirty = false;
     const afterDraw = (cb: () => void) => {
@@ -478,6 +525,7 @@ export function CadViewport({
     };
 
     onRegisterStlExporter?.(exportStl);
+    onRegisterCadApi?.(cadApi);
     rebuild();
     if (!isSoftwareGl) renderer.compile(scene, camera);
     requestRender();
@@ -496,6 +544,7 @@ export function CadViewport({
     return () => {
       disposed = true;
       onRegisterStlExporter?.(null);
+      onRegisterCadApi?.(null);
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
       resizeObserver.disconnect();
