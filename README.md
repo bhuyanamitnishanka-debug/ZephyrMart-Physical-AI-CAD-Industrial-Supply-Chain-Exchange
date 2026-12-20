@@ -5,7 +5,7 @@
 [![Open Agentic Web Spec v0.3](https://img.shields.io/badge/Open%20Agentic%20Web-Spec%20v0.3-0d9488)](#open-agentic-web-conformance)
 [![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Ready-0f172a)](#deploy-live-on-github-pages)
 
-Live Demo URL: **https://bhuyanamitnishanka-debug.github.io/Project-Zephyr-Public-Demo/**
+Live Demo URL: **https://bhuyanamitnishanka-debug.github.io/ZephyrMart-Physical-AI-CAD-Industrial-Supply-Chain-Exchange/**
 
 This repository hosts the complete public build of **Project Zephyr × ZephyrMart**, combining:
 
@@ -20,10 +20,10 @@ This repository hosts the complete public build of **Project Zephyr × ZephyrMar
 
 ## Deploy Live on GitHub Pages
 
-1. Push/sync this repository to your public GitHub repository (`Project-Zephyr-Public-Demo`).
+1. Push/sync this repository to your public GitHub repository (`ZephyrMart-Physical-AI-CAD-Industrial-Supply-Chain-Exchange`).
 2. Open **Settings → Pages → Build and deployment**.
-3. Under **Source**, choose **GitHub Actions** (recommended — uses `.github/workflows/deploy-pages.yml` automatically on every push to `main`).
-4. Wait ~60 seconds and open your live URL: `https://bhuyanamitnishanka-debug.github.io/Project-Zephyr-Public-Demo/`.
+3. Under **Source**, choose **GitHub Actions** (uses the single `.github/workflows/deploy-pages.yml` workflow automatically on every push to `main`).
+4. Wait ~60 seconds and open your live URL: `https://bhuyanamitnishanka-debug.github.io/ZephyrMart-Physical-AI-CAD-Industrial-Supply-Chain-Exchange/`.
 
 All asset paths use relative `./` URLs (`base: './'` in Vite) and all product photos are bundled directly into `dist/` so there are zero broken images or missing subpath links.
 
