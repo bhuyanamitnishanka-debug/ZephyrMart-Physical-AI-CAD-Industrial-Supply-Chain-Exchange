@@ -636,6 +636,138 @@ export function buildMachineAssembly(
     tipCap.rotation.y = 0.42;
     tipCap.castShadow = true;
     registerPart(parts, root, tipCap, 0, 1.05, 0);
+  } else if (machineId === 'hydro_dc') {
+    // Concrete/steel submerged foundation pad
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.18, 1.55), rubberMat);
+    plinth.position.set(0, 0.09, 0);
+    plinth.receiveShadow = true;
+    plinth.castShadow = true;
+    registerPart(parts, root, plinth, 0, -0.35, 0);
+
+    // Outer modular container shell (semi-open front frame for section/interior view)
+    const shellGroup = new THREE.Group();
+    const backWall = new THREE.Mesh(new THREE.BoxGeometry(2.26, 1.48, 0.1), primaryMat);
+    backWall.position.set(0, 0.92, -0.56);
+    backWall.castShadow = true;
+    shellGroup.add(backWall);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(2.36, 0.12, 1.28), darkAnodizedMat);
+    roof.position.set(0, 1.72, 0);
+    roof.castShadow = true;
+    shellGroup.add(roof);
+    for (const sx of [-1.1, 1.1]) {
+      const side = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.5, 1.22), primaryMat);
+      side.position.set(sx, 0.92, 0);
+      side.castShadow = true;
+      shellGroup.add(side);
+    }
+    registerPart(parts, root, shellGroup, 0, 0.25, -0.45);
+
+    // 4 high-density liquid-cooled compute server racks
+    for (let i = 0; i < 4; i++) {
+      const rack = new THREE.Group();
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.22, 0.72), darkAnodizedMat);
+      chassis.castShadow = true;
+      rack.add(chassis);
+      for (let b = 0; b < 5; b++) {
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.14, 0.04), accentCyanMat);
+        blade.position.set(0, -0.4 + b * 0.2, 0.37);
+        rack.add(blade);
+      }
+      rack.position.set(-0.72 + i * 0.48, 0.82, 0.02);
+      registerPart(parts, root, rack, (i - 1.5) * 0.22, 0, 0.55);
+    }
+
+    // Hydro cooling intake/return headers & pump manifold
+    const pipeGroup = new THREE.Group();
+    const coldHeader = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.38, 20), accentCyanMat);
+    coldHeader.rotation.z = Math.PI / 2;
+    coldHeader.position.set(0, 1.88, -0.25);
+    pipeGroup.add(coldHeader);
+    const hotHeader = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 2.38, 20), copperMat);
+    hotHeader.rotation.z = Math.PI / 2;
+    hotHeader.position.set(0, 1.88, 0.22);
+    pipeGroup.add(hotHeader);
+    for (const px of [-0.72, -0.24, 0.24, 0.72]) {
+      const drop = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.38, 12), chromeMat);
+      drop.position.set(px, 1.66, -0.25);
+      pipeGroup.add(drop);
+    }
+    const hydroDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.85, 24), chromeMat);
+    hydroDrum.position.set(1.42, 0.62, 0);
+    hydroDrum.castShadow = true;
+    pipeGroup.add(hydroDrum);
+    registerPart(parts, root, pipeGroup, 0.45, 0.62, 0);
+  } else if (machineId === 'robot_arm') {
+    // Heavy bolted pedestal base
+    const baseGroup = new THREE.Group();
+    const basePlate = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.86, 0.22, 32), darkAnodizedMat);
+    basePlate.position.y = 0.11;
+    basePlate.castShadow = true;
+    basePlate.receiveShadow = true;
+    baseGroup.add(basePlate);
+    const bolts = createBoltRing(8, 0.68, 0.042, 0.14, chromeMat, 'y');
+    bolts.position.y = 0.24;
+    baseGroup.add(bolts);
+    registerPart(parts, root, baseGroup, 0, -0.35, 0);
+
+    // Rotating turret waist (Axis 1)
+    const turret = new THREE.Group();
+    const waist = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.56, 0.42, 28), primaryMat);
+    waist.position.y = 0.42;
+    waist.castShadow = true;
+    turret.add(waist);
+    const shoulderDrum = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.62, 24), darkAnodizedMat);
+    shoulderDrum.rotation.x = Math.PI / 2;
+    shoulderDrum.position.set(0, 0.72, 0);
+    shoulderDrum.castShadow = true;
+    turret.add(shoulderDrum);
+    const servoRing = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.032, 12, 28), glowAmberMat);
+    servoRing.position.set(0, 0.72, 0.31);
+    turret.add(servoRing);
+    spinTargets.push(turret);
+    registerPart(parts, root, turret, 0, 0.05, 0);
+
+    // Lower arm boom (Axis 2)
+    const lowerArm = new THREE.Group();
+    const armBeam1 = new THREE.Mesh(new THREE.BoxGeometry(0.26, 1.18, 0.32), primaryMat);
+    armBeam1.position.set(-0.22, 1.24, 0);
+    armBeam1.rotation.z = -0.36;
+    armBeam1.castShadow = true;
+    lowerArm.add(armBeam1);
+    const elbowJoint = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.46, 24), darkAnodizedMat);
+    elbowJoint.rotation.x = Math.PI / 2;
+    elbowJoint.position.set(-0.42, 1.78, 0);
+    lowerArm.add(elbowJoint);
+    const elbowAccent = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.5, 20), copperMat);
+    elbowAccent.rotation.x = Math.PI / 2;
+    elbowAccent.position.set(-0.42, 1.78, 0);
+    lowerArm.add(elbowAccent);
+    registerPart(parts, root, lowerArm, -0.35, 0.38, 0);
+
+    // Forearm link + wrist servo (Axis 3–5)
+    const forearm = new THREE.Group();
+    const boom2 = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.2, 0.24), chromeMat);
+    boom2.position.set(0.12, 1.98, 0);
+    boom2.rotation.z = 0.26;
+    boom2.castShadow = true;
+    forearm.add(boom2);
+    const wrist = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.3, 20), darkAnodizedMat);
+    wrist.rotation.z = Math.PI / 2;
+    wrist.position.set(0.72, 2.13, 0);
+    forearm.add(wrist);
+    registerPart(parts, root, forearm, 0.38, 0.65, 0);
+
+    // Parallel gripper end-effector (Axis 6)
+    const gripper = new THREE.Group();
+    const palm = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.34, 0.24), darkAnodizedMat);
+    palm.position.set(0.92, 2.13, 0);
+    gripper.add(palm);
+    for (const fy of [-0.12, 0.12]) {
+      const finger = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.05, 0.08), accentCyanMat);
+      finger.position.set(1.1, 2.13 + fy, 0);
+      gripper.add(finger);
+    }
+    registerPart(parts, root, gripper, 0.88, 0.72, 0);
   } else {
     // Custom parametric flanged component
     const flange = new THREE.Group();

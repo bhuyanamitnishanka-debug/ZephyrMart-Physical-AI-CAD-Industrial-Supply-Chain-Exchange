@@ -1,5 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Mic, MicOff, Search, Settings, ShoppingCart, MapPin } from 'lucide-react';
+import {
+  Bell,
+  Bot,
+  Globe,
+  Info,
+  Menu,
+  Mic,
+  MicOff,
+  Search,
+  ShoppingCart,
+  User,
+  X,
+} from 'lucide-react';
 import {
   AgentId,
   AgentMessage,
@@ -17,18 +29,18 @@ import {
   MachineSpec,
   MaterialId,
   OrderRecord,
+  WorkspaceTab,
 } from './types/zephyr';
 import {
   DEFAULT_AGENTS,
   getMachineById,
   getMaterialById,
-  lookupPinZone,
   MACHINES,
-  PIN_ZONES,
   USD_RATE,
 } from './data/catalog';
+import { ENGINEERING_COURSES } from './data/courses';
 import { SPEECH_LOCALES, TRANSLATIONS } from './data/i18n';
-import { computeFreightQuote, computeTelemetry, formatInr } from './lib/engineering';
+import { computeFreightQuote, computeTelemetry } from './lib/engineering';
 import {
   downloadCompanionManifests,
   exportBomCsv,
@@ -37,10 +49,12 @@ import {
   exportWordSpec,
 } from './lib/exports';
 import { parseLocalCommand, runByokLlmCommand } from './lib/agentEngine';
+import { SidebarNav } from './components/SidebarNav';
+import { OverviewDashboard } from './components/OverviewDashboard';
+import { CadStudioWorkspace } from './components/CadStudioWorkspace';
+import { SupplyChainWorkspace } from './components/SupplyChainWorkspace';
 import { CatalogCard } from './components/CatalogCard';
-import { CadCustomizerPanel } from './components/CadCustomizerPanel';
 import { AgentConsole } from './components/AgentConsole';
-import { ShipmentTracker } from './components/ShipmentTracker';
 import { CartDrawer } from './components/CartDrawer';
 import { OrderConfirmModal } from './components/OrderConfirmModal';
 import { AiSettingsModal } from './components/AiSettingsModal';
@@ -74,6 +88,7 @@ const DEFAULT_CAD_CONFIG: CadConfig = {
   cadMode: 'solidworks',
   arVrMode: false,
   thermalHeatmap: false,
+  sectionCut: false,
 };
 
 const DEFAULT_AI_CONFIG: AiProviderConfig = {
@@ -143,6 +158,10 @@ declare global {
 
 export default function App() {
   const initial = useMemo(() => loadInitialState(), []);
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>('overview');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+
   const [lang, setLang] = useState<Language>(initial.lang);
   const [pinCode, setPinCode] = useState(initial.pinCode);
   const [companyName, setCompanyName] = useState(initial.companyName);
@@ -153,7 +172,7 @@ export default function App() {
   const [orders, setOrders] = useState<OrderRecord[]>(initial.orders);
   const [aiConfig, setAiConfig] = useState<AiProviderConfig>(initial.aiConfig);
   const [completedModuleIds, setCompletedModuleIds] = useState<string[]>(initial.completedModuleIds);
-  const [activeCourseId, setActiveCourseId] = useState<CourseDisciplineId>('investment_casting');
+  const [activeCourseId, setActiveCourseId] = useState<CourseDisciplineId>('layout_engineering');
 
   const [category, setCategory] = useState<CategoryId>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -163,6 +182,8 @@ export default function App() {
   const [listening, setListening] = useState(false);
   const [agentBusy, setAgentBusy] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
+
+  const stlExporterRef = useRef<(() => void) | null>(null);
 
   const [agents, setAgents] = useState<AgentStatus[]>(() =>
     DEFAULT_AGENTS.map((a) => ({
@@ -177,7 +198,7 @@ export default function App() {
       id: 'welcome-1',
       sender: 'assistant',
       agentLabel: 'ZephyrMart Orchestrator',
-      text: 'Instant Local Demo Mode is active. Speak or type in English, हिन्दी, or ଓଡ଼ିଆ to reshape the 3D CAD assembly, compare bulk credit terms, calculate freight by PIN code, or add items to your B2B RFQ cart.',
+      text: 'Instant Local Demo Mode is active. Ask in English, हिन्दी, or ଓଡ଼ିଆ to load CAD models (including AxiomCAD Hydro Data Center & 6-DOF Arm), toggle section cuts, export STL/BOM, or open Engineering Academy courses.',
       timestamp: nowTime(),
       toolsUsed: ['website_get_catalog_state'],
     },
@@ -189,6 +210,20 @@ export default function App() {
     if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     toastTimerRef.current = window.setTimeout(() => setToast(null), 3200);
   }, []);
+
+  const handleRegisterStlExporter = useCallback((fn: (() => void) | null) => {
+    stlExporterRef.current = fn;
+  }, []);
+
+  const triggerStlExport = useCallback(() => {
+    if (stlExporterRef.current) {
+      stlExporterRef.current();
+      showToast('Downloaded illustrative 3D geometry preview (.stl)');
+    } else {
+      setActiveTab('cad_studio');
+      showToast('Open the 3D CAD Studio viewport to download STL.');
+    }
+  }, [showToast]);
 
   // Persist user state to browser localStorage
   useEffect(() => {
@@ -240,6 +275,11 @@ export default function App() {
     });
   }, [category, searchQuery]);
 
+  const totalModules = useMemo(
+    () => ENGINEERING_COURSES.reduce((sum, c) => sum + c.modules.length, 0),
+    [],
+  );
+
   const markAgents = useCallback((ids: AgentId[], summary: string) => {
     if (ids.length === 0) return;
     setAgents((prev) =>
@@ -262,9 +302,6 @@ export default function App() {
         quantity: m.moq,
       }));
       markAgents(['cad_geometry'], `Loaded ${m.name.en}`);
-      if (window.innerWidth < 1024) {
-        document.getElementById('cad-studio')?.scrollIntoView({ behavior: 'smooth' });
-      }
     },
     [markAgents],
   );
@@ -320,6 +357,7 @@ export default function App() {
       cadMode: 'solidworks',
       arVrMode: false,
       thermalHeatmap: false,
+      sectionCut: false,
     };
     const tel = computeTelemetry(baselineCfg, machine);
     addItemToCart(machine, baselineCfg, tel);
@@ -406,11 +444,15 @@ export default function App() {
         if (m.cadMode) nextCfg.cadMode = m.cadMode;
         if (typeof m.arVrMode === 'boolean') nextCfg.arVrMode = m.arVrMode;
         if (typeof m.thermalHeatmap === 'boolean') nextCfg.thermalHeatmap = m.thermalHeatmap;
+        if (typeof m.sectionCut === 'boolean') nextCfg.sectionCut = m.sectionCut;
 
         setCadConfig(nextCfg);
         if (m.openCourseId) {
           setActiveCourseId(m.openCourseId);
-          document.getElementById('academy')?.scrollIntoView({ behavior: 'smooth' });
+          setActiveTab('academy');
+        }
+        if (m.exportStl) {
+          window.setTimeout(() => triggerStlExport(), 120);
         }
         if (m.pinCode && /^\d{6}$/.test(m.pinCode)) setPinCode(m.pinCode);
         if (m.language) setLang(m.language);
@@ -459,13 +501,25 @@ export default function App() {
         setAgentBusy(false);
       }
     },
-    [aiConfig, cadConfig, telemetry, activeFreight, lang, addItemToCart, handleExport, cart.length, markAgents, speakResponse],
+    [
+      aiConfig,
+      cadConfig,
+      telemetry,
+      activeFreight,
+      lang,
+      addItemToCart,
+      handleExport,
+      cart.length,
+      markAgents,
+      speakResponse,
+      triggerStlExport,
+    ],
   );
 
   const handleVoiceToggle = () => {
     const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!Recognition) {
-      showToast('Voice recognition is not supported in this browser. Type commands in the console.');
+      showToast('Voice recognition is not supported in this browser. Type commands instead.');
       return;
     }
     if (listening) {
@@ -530,9 +584,9 @@ export default function App() {
     setCart([]);
     setConfirmOpen(false);
     setCartOpen(false);
+    setActiveTab('supply_chain');
     markAgents(['delhivery_logistics', 'ofbusiness_credit'], `Order ${newOrder.id} confirmed (${newOrder.trackingId})`);
     showToast(`Order ${newOrder.id} confirmed · Tracking ${newOrder.trackingId}`);
-    document.getElementById('tracking')?.scrollIntoView({ behavior: 'smooth' });
   };
 
   const handleAdvanceStage = (orderId: string) => {
@@ -541,7 +595,7 @@ export default function App() {
     );
   };
 
-  // Expose window.ZephyrAgentNetwork for Open Agentic Web conformance & external inspection
+  // Expose window.ZephyrAgentNetwork and window.ZephyrApp for Open Agentic Web conformance
   useEffect(() => {
     window.ZephyrAgentNetwork = {
       specVersion: '0.3',
@@ -556,6 +610,7 @@ export default function App() {
           category: m.category,
           moq: m.moq,
         })),
+        activeTab,
         activeConfig: cadConfig,
         telemetry,
         freight: activeFreight,
@@ -565,6 +620,7 @@ export default function App() {
       }),
       select_machine: (machineId: MachineId) => {
         selectMachine(machineId);
+        setActiveTab('cad_studio');
         return { ok: true, machineId };
       },
       update_cad_parameters: (patch: Partial<CadConfig>) => {
@@ -600,17 +656,19 @@ export default function App() {
       },
       set_cad_mode: (mode: CadMode) => {
         setCadConfig((prev) => ({ ...prev, cadMode: mode, wireframe: mode === 'autocad' }));
+        setActiveTab('cad_studio');
         return { ok: true, mode };
       },
       open_course: (courseId: CourseDisciplineId) => {
         setActiveCourseId(courseId);
-        document.getElementById('academy')?.scrollIntoView({ behavior: 'smooth' });
+        setActiveTab('academy');
         return { ok: true, courseId };
       },
     };
 
     window.ZephyrApp = {
       getState: () => ({
+        activeTab,
         language: lang,
         pinCode,
         cadConfig,
@@ -629,11 +687,20 @@ export default function App() {
         }));
       },
       setLanguage: (nextLang: Language) => setLang(nextLang),
-      setCadMode: (mode: CadMode) => setCadConfig((prev) => ({ ...prev, cadMode: mode })),
-      openCourse: (courseId: CourseDisciplineId) => setActiveCourseId(courseId),
+      setCadMode: (mode: CadMode) => {
+        setCadConfig((prev) => ({ ...prev, cadMode: mode }));
+        setActiveTab('cad_studio');
+      },
+      openCourse: (courseId: CourseDisciplineId) => {
+        setActiveCourseId(courseId);
+        setActiveTab('academy');
+      },
+      openTab: (tab: WorkspaceTab) => setActiveTab(tab),
       exportReport: (format: 'doc' | 'csv' | 'txt') => handleExport(format),
+      exportStl: () => triggerStlExport(),
     };
   }, [
+    activeTab,
     cadConfig,
     telemetry,
     activeFreight,
@@ -648,258 +715,228 @@ export default function App() {
     activeMaterial,
     addItemToCart,
     handleExport,
+    triggerStlExport,
   ]);
 
   const totalCartUnits = cart.reduce((s, i) => s + i.quantity, 0);
-  const currentPinInfo = lookupPinZone(pinCode);
+  const lastAssistantReply =
+    [...messages].reverse().find((m) => m.sender === 'assistant')?.text ??
+    'Ask to modify dimensions, switch materials, toggle section cut, or estimate shipping.';
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-100 text-slate-900">
-      {/* 3-Zone Top Bar Contract */}
-      <header className="bg-slate-900 text-white border-b border-slate-800">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-8">
-          <a
-            href="#catalog"
-            className="font-display text-lg font-bold tracking-tight text-white whitespace-nowrap shrink-0"
-          >
-            ZephyrMart
-          </a>
+    <div className="min-h-screen flex bg-[#F8FAFC] text-[#142238]">
+      {/* Persistent Left Cockpit Sidebar (#142238) */}
+      <SidebarNav
+        activeTab={activeTab}
+        mobileOpen={mobileMenuOpen}
+        counts={{
+          machines: MACHINES.length,
+          rfqUnits: totalCartUnits,
+          orders: orders.length,
+          completedModules: completedModuleIds.length,
+          totalModules,
+        }}
+        onSelectTab={setActiveTab}
+        onCloseMobile={() => setMobileMenuOpen(false)}
+        onOpenSettings={() => setSettingsOpen(true)}
+        onOpenHelp={() => setHelpOpen(true)}
+      />
 
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-300">
-            <a href="#catalog" className="hover:text-white transition-colors whitespace-nowrap shrink-0">
-              {t.nav.catalog}
-            </a>
-            <a href="#cad-studio" className="hover:text-white transition-colors whitespace-nowrap shrink-0">
-              {t.nav.cadStudio}
-            </a>
-            <a href="#academy" className="hover:text-white transition-colors whitespace-nowrap shrink-0">
-              {t.nav.academy}
-            </a>
-            <a href="#tracking" className="hover:text-white transition-colors whitespace-nowrap shrink-0">
-              {t.nav.tracking}
-            </a>
-            <a href="#open-agents-panel" className="hover:text-white transition-colors whitespace-nowrap shrink-0">
-              {t.nav.openAgents}
-            </a>
-          </nav>
-
-          <button
-            type="button"
-            onClick={() => setCartOpen(true)}
-            className="inline-flex items-center gap-2 rounded-lg bg-teal-600 hover:bg-teal-700 px-3.5 py-2 text-xs font-semibold text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <ShoppingCart className="w-3.5 h-3.5" />
-            <span>
-              {t.nav.rfqCart} ({totalCartUnits})
-            </span>
-          </button>
-        </div>
-      </header>
-
-      {/* Workspace Action Toolbar (below header) */}
-      <div className="bg-white border-b border-slate-200">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center gap-2.5">
-          {/* Search */}
-          <div className="relative flex-1 min-w-[210px]">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t.toolbar.searchPlaceholder}
-              className="w-full rounded-lg border border-slate-300 bg-slate-50 pl-9 pr-3 py-1.5 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-600 focus:bg-white"
-            />
-          </div>
-
-          {/* Push-to-Talk Voice AI */}
-          <button
-            type="button"
-            onClick={handleVoiceToggle}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-              listening
-                ? 'bg-rose-600 text-white'
-                : 'bg-slate-900 text-white hover:bg-slate-800'
-            }`}
-          >
-            {listening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5" />}
-            {listening ? t.toolbar.listening : t.toolbar.voiceCommand}
-          </button>
-
-          {/* Language Switcher */}
-          <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200 shrink-0">
-            {(
-              [
-                ['en', 'EN'],
-                ['hi', 'हिन्दी'],
-                ['or', 'ଓଡ଼ିଆ'],
-              ] as const
-            ).map(([code, label]) => (
-              <button
-                key={code}
-                type="button"
-                onClick={() => {
-                  setLang(code);
-                  markAgents(['multilingual_voice'], `Switched UI language to ${label}`);
-                }}
-                className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                  lang === code
-                    ? 'bg-white text-slate-900 shadow-sm'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          {/* PIN Freight Selector */}
-          <label className="hidden xl:inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs text-slate-700 shrink-0">
-            <MapPin className="w-3.5 h-3.5 text-teal-700 shrink-0" />
-            <span className="text-slate-500">{t.toolbar.deliverTo}:</span>
-            <select
-              value={PIN_ZONES.some((p) => p.pinCode === pinCode) ? pinCode : 'custom'}
-              onChange={(e) => {
-                if (e.target.value !== 'custom') setPinCode(e.target.value);
-              }}
-              className="bg-transparent font-mono-num font-semibold text-slate-900 focus:outline-none cursor-pointer"
+      {/* Right Main Column */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Top 72px Navigation Bar */}
+        <header className="sticky top-0 z-20 h-[68px] bg-white border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 flex-1 min-w-0">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(true)}
+              className="lg:hidden p-2 rounded-lg border border-slate-200 text-[#142238] hover:bg-slate-50 cursor-pointer shrink-0"
+              aria-label="Open navigation menu"
             >
-              {PIN_ZONES.map((z) => (
-                <option key={z.pinCode} value={z.pinCode}>
-                  {z.pinCode} ({z.city})
-                </option>
-              ))}
-              {!PIN_ZONES.some((p) => p.pinCode === pinCode) && (
-                <option value="custom">
-                  {currentPinInfo.pinCode} ({currentPinInfo.city})
-                </option>
-              )}
-            </select>
-          </label>
+              <Menu className="w-4 h-4" />
+            </button>
 
-          {/* AI Settings */}
-          <button
-            type="button"
-            onClick={() => setSettingsOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Settings className="w-3.5 h-3.5 text-slate-600" />
-            {t.toolbar.aiSettings}
-          </button>
-        </div>
-      </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (activeTab !== 'marketplace') setActiveTab('marketplace');
+              }}
+              className="relative flex-1 max-w-xl min-w-0"
+            >
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  if (activeTab === 'overview' && e.target.value.trim().length > 1) {
+                    setActiveTab('marketplace');
+                  }
+                }}
+                placeholder="Search equipment, components, CAD models, AxiomCAD..."
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 py-2 text-sm text-[#142238] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#FFC400] focus:bg-white"
+              />
+            </form>
+          </div>
 
-      {/* Main Split Workstation */}
-      <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6">
-        <div className="flex flex-col lg:flex-row items-start gap-6">
-          {/* Left Column (54%): Light B2B Machinery Catalog + Tracking */}
-          <div id="catalog" className="w-full lg:w-[54%] space-y-5">
-            <div>
-              <h1 className="font-display text-2xl sm:text-[26px] font-bold tracking-tight text-slate-900 text-balance">
-                {t.catalog.heading}
-              </h1>
-              <p className="mt-1 text-sm text-slate-600 max-w-2xl leading-relaxed">
-                {t.catalog.subheading}
-              </p>
-            </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {/* Language Switcher */}
+            <label className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-[#142238]">
+              <Globe className="w-3.5 h-3.5 text-slate-500" />
+              <select
+                value={lang}
+                onChange={(e) => {
+                  const next = e.target.value as Language;
+                  setLang(next);
+                  markAgents(['multilingual_voice'], `Switched UI language to ${next.toUpperCase()}`);
+                }}
+                className="bg-transparent focus:outline-none cursor-pointer"
+                aria-label="Language"
+              >
+                <option value="en">EN</option>
+                <option value="hi">हिन्दी</option>
+                <option value="or">ଓଡ଼ିଆ</option>
+              </select>
+            </label>
 
-            {/* Category filter tabs */}
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1 p-1 bg-slate-200/70 rounded-lg">
-                {(
-                  ['all', 'aerospace', 'energy', 'machinery', 'precision'] as CategoryId[]
-                ).map((cat) => (
+            {/* Demo Transparency / Notifications */}
+            <button
+              type="button"
+              onClick={() => setHelpOpen(true)}
+              className="relative p-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 cursor-pointer"
+              title="Demo data & simulation notice"
+              aria-label="Open demo data notice"
+            >
+              <Bell className="w-4 h-4" />
+            </button>
+
+            {/* Industrial Yellow RFQ Cart Button */}
+            <button
+              type="button"
+              onClick={() => setCartOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#FFC400] hover:bg-[#eab308] text-[#142238] px-3.5 py-2 text-xs font-bold transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <ShoppingCart className="w-3.5 h-3.5" />
+              <span>RFQ ({totalCartUnits})</span>
+            </button>
+
+            {/* Profile / AI Settings */}
+            <button
+              type="button"
+              onClick={() => setSettingsOpen(true)}
+              className="hidden md:inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 px-2.5 py-1.5 text-left cursor-pointer"
+            >
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#142238] text-white shrink-0">
+                <User className="w-3.5 h-3.5" />
+              </span>
+              <span className="leading-tight">
+                <span className="block text-xs font-semibold text-[#142238]">
+                  {aiConfig.mode === 'byok' ? 'BYOK LLM' : 'Demo Mode'}
+                </span>
+                <span className="block text-[10px] text-slate-500">Engineer</span>
+              </span>
+            </button>
+          </div>
+        </header>
+
+        {/* Active Workspace View */}
+        <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-5">
+          {activeTab === 'overview' && (
+            <OverviewDashboard
+              config={cadConfig}
+              activeMachine={activeMachine}
+              activeMaterial={activeMaterial}
+              telemetry={telemetry}
+              lang={lang}
+              tCad={t.cad}
+              tCatalog={t.catalog}
+              rfqUnits={totalCartUnits}
+              orderCount={orders.length}
+              completedModules={completedModuleIds.length}
+              totalModules={totalModules}
+              agentBusy={agentBusy}
+              lastAssistantReply={lastAssistantReply}
+              onUpdateConfig={(patch) => setCadConfig((prev) => ({ ...prev, ...patch }))}
+              onSelectMachine={selectMachine}
+              onQuickAdd={handleQuickAddMachine}
+              onNavigateTab={setActiveTab}
+              onSendAiPrompt={(txt) => void executeAgentCommand(txt, false)}
+              onExport={handleExport}
+              onExportStl={triggerStlExport}
+              onRegisterStlExporter={handleRegisterStlExporter}
+            />
+          )}
+
+          {activeTab === 'marketplace' && (
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <h1 className="font-display text-2xl font-bold text-[#142238]">
+                    Industrial Marketplace
+                  </h1>
+                  <p className="text-sm text-slate-600 mt-0.5">
+                    Demo catalog including AxiomCAD reference models. Pricing and lead times are illustrative estimates.
+                  </p>
+                </div>
+                <span className="font-mono-num text-xs text-slate-500">
+                  {filteredMachines.length} of {MACHINES.length} listings
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(['all', 'aerospace', 'energy', 'machinery', 'precision'] as CategoryId[]).map((cat) => (
                   <button
                     key={cat}
                     type="button"
                     onClick={() => setCategory(cat)}
-                    className={`px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       category === cat
-                        ? 'bg-white text-slate-900 shadow-sm'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'bg-[#142238] text-white'
+                        : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'
                     }`}
                   >
                     {t.categories[cat]}
                   </button>
                 ))}
               </div>
-              <span className="font-mono-num text-xs text-slate-500 whitespace-nowrap">
-                {filteredMachines.length} {t.catalog.showingCount}
-              </span>
+
+              {filteredMachines.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-slate-300 bg-white py-12 px-6 text-center">
+                  <p className="text-sm text-slate-600">{t.catalog.noMatches}</p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCategory('all');
+                      setSearchQuery('');
+                    }}
+                    className="mt-3 rounded-lg bg-[#142238] px-4 py-2 text-xs font-semibold text-white hover:bg-[#1e3354] cursor-pointer"
+                  >
+                    {t.catalog.resetFilters}
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                  {filteredMachines.map((machine) => (
+                    <CatalogCard
+                      key={machine.id}
+                      machine={machine}
+                      lang={lang}
+                      isSelected={cadConfig.machineId === machine.id}
+                      t={t.catalog}
+                      onInspect={(m) => {
+                        selectMachine(m.id);
+                        setActiveTab('cad_studio');
+                      }}
+                      onQuickAdd={handleQuickAddMachine}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
+          )}
 
-            {/* Product Grid */}
-            {filteredMachines.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-300 bg-white py-12 px-6 text-center">
-                <p className="text-sm text-slate-600">{t.catalog.noMatches}</p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCategory('all');
-                    setSearchQuery('');
-                  }}
-                  className="mt-3 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 cursor-pointer"
-                >
-                  {t.catalog.resetFilters}
-                </button>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {filteredMachines.map((machine) => (
-                  <CatalogCard
-                    key={machine.id}
-                    machine={machine}
-                    lang={lang}
-                    isSelected={cadConfig.machineId === machine.id}
-                    t={t.catalog}
-                    onInspect={(m) => selectMachine(m.id)}
-                    onQuickAdd={handleQuickAddMachine}
-                  />
-                ))}
-              </div>
-            )}
-
-            {/* Engineering Academy & Manual Drafting Lab (7 Disciplines) */}
-            <EngineeringAcademy
-              lang={lang}
-              activeCourseId={activeCourseId}
-              completedModuleIds={completedModuleIds}
-              onSelectCourse={setActiveCourseId}
-              onToggleModule={(modId) =>
-                setCompletedModuleIds((prev) =>
-                  prev.includes(modId) ? prev.filter((id) => id !== modId) : [...prev, modId],
-                )
-              }
-              onLoadLabInCad={(machineId, materialId, title) => {
-                const target = getMachineById(machineId);
-                setCadConfig((prev) => ({
-                  ...prev,
-                  machineId: target.id,
-                  diameterMm: target.baseDimensions.diameterMm,
-                  heightMm: target.baseDimensions.heightMm,
-                  thicknessMm: target.baseDimensions.thicknessMm,
-                  materialId,
-                }));
-                markAgents(['cad_geometry'], `Loaded ${title} lab assembly`);
-                showToast(`Loaded ${target.name[lang]} for ${title}`);
-                document.getElementById('cad-studio')?.scrollIntoView({ behavior: 'smooth' });
-              }}
-              onExportSyllabus={(course, format) => {
-                exportCourseSyllabus(course, format);
-                showToast(`Downloaded ${course.shortLabel} syllabus (.${format})`);
-              }}
-            />
-
-            {/* Live Shipment Tracker */}
-            <ShipmentTracker
-              orders={orders}
-              t={t.tracking}
-              onAdvanceStage={handleAdvanceStage}
-            />
-          </div>
-
-          {/* Right Column (46%): Sticky Physical-AI CAD Studio + Multi-Agent Console */}
-          <div className="w-full lg:w-[46%] lg:sticky lg:top-4 space-y-4">
-            <CadCustomizerPanel
+          {activeTab === 'cad_studio' && (
+            <CadStudioWorkspace
               config={cadConfig}
               machine={activeMachine}
               material={activeMaterial}
@@ -908,51 +945,203 @@ export default function App() {
               lang={lang}
               tCad={t.cad}
               tFin={t.finance}
+              messages={messages}
+              agentBusy={agentBusy}
+              listening={listening}
+              onSelectMachine={selectMachine}
               onUpdateConfig={(patch) => setCadConfig((prev) => ({ ...prev, ...patch }))}
               onAddConfiguredToCart={() => addItemToCart(activeMachine, cadConfig, telemetry)}
+              onSendPrompt={(txt) => void executeAgentCommand(txt, false)}
+              onToggleVoice={handleVoiceToggle}
+              onExportBom={handleExport}
+              onExportStl={triggerStlExport}
+              onRegisterStlExporter={handleRegisterStlExporter}
             />
+          )}
 
-            <div id="assistant">
-              <div id="agent-app" data-ns-slot="chat">
-                <AgentConsole
-                  agents={agents}
-                  messages={messages}
-                  aiConfig={aiConfig}
-                  isBusy={agentBusy}
-                  t={t.agents}
-                  onSendCommand={(txt) => void executeAgentCommand(txt, false)}
-                  onExport={handleExport}
-                  onDownloadManifests={() => {
-                    void downloadCompanionManifests().then((count) =>
-                      showToast(`Downloaded ${count} Open Agentic Web manifest file(s)`),
-                    );
-                  }}
-                  onOpenSettings={() => setSettingsOpen(true)}
-                />
+          {activeTab === 'academy' && (
+            <div className="space-y-4">
+              <div>
+                <h1 className="font-display text-2xl font-bold text-[#142238]">
+                  Engineering Academy
+                </h1>
+                <p className="text-sm text-slate-600 mt-0.5">
+                  8 hands-on engineering disciplines including Layout Engineering, linked directly to interactive 3D CAD labs.
+                </p>
               </div>
+              <EngineeringAcademy
+                lang={lang}
+                activeCourseId={activeCourseId}
+                completedModuleIds={completedModuleIds}
+                onSelectCourse={setActiveCourseId}
+                onToggleModule={(modId) =>
+                  setCompletedModuleIds((prev) =>
+                    prev.includes(modId) ? prev.filter((id) => id !== modId) : [...prev, modId],
+                  )
+                }
+                onLoadLabInCad={(machineId, materialId, title) => {
+                  const target = getMachineById(machineId);
+                  setCadConfig((prev) => ({
+                    ...prev,
+                    machineId: target.id,
+                    diameterMm: target.baseDimensions.diameterMm,
+                    heightMm: target.baseDimensions.heightMm,
+                    thicknessMm: target.baseDimensions.thicknessMm,
+                    materialId,
+                  }));
+                  markAgents(['cad_geometry'], `Loaded ${title} lab assembly`);
+                  showToast(`Loaded ${target.name[lang]} for ${title}`);
+                  setActiveTab('cad_studio');
+                }}
+                onExportSyllabus={(course, format) => {
+                  exportCourseSyllabus(course, format);
+                  showToast(`Downloaded ${course.shortLabel} syllabus (.${format})`);
+                }}
+              />
+            </div>
+          )}
+
+          {activeTab === 'supply_chain' && (
+            <SupplyChainWorkspace
+              pinCode={pinCode}
+              freight={activeFreight}
+              telemetry={telemetry}
+              cart={cart}
+              orders={orders}
+              tFin={t.finance}
+              tTrack={t.tracking}
+              onChangePin={setPinCode}
+              onOpenCart={() => setCartOpen(true)}
+              onAdvanceStage={handleAdvanceStage}
+            />
+          )}
+
+          {activeTab === 'ai_agents' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h1 className="font-display text-2xl font-bold text-[#142238]">
+                    AI Agent Center
+                  </h1>
+                  <p className="text-sm text-slate-600 mt-0.5">
+                    Multi-agent command console with EN / हिन्दी / ଓଡ଼ିଆ voice input and Open Agentic Web manifests.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleVoiceToggle}
+                  className={`inline-flex items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold cursor-pointer ${
+                    listening
+                      ? 'bg-rose-600 text-white'
+                      : 'bg-[#142238] hover:bg-[#1e3354] text-white'
+                  }`}
+                >
+                  {listening ? <MicOff className="w-3.5 h-3.5" /> : <Mic className="w-3.5 h-3.5 text-[#FFC400]" />}
+                  {listening ? t.toolbar.listening : t.toolbar.voiceCommand}
+                </button>
+              </div>
+              <div id="assistant">
+                <div id="agent-app" data-ns-slot="chat">
+                  <AgentConsole
+                    agents={agents}
+                    messages={messages}
+                    aiConfig={aiConfig}
+                    isBusy={agentBusy}
+                    t={t.agents}
+                    onSendCommand={(txt) => void executeAgentCommand(txt, false)}
+                    onExport={handleExport}
+                    onDownloadManifests={() => {
+                      void downloadCompanionManifests().then((count) =>
+                        showToast(`Downloaded ${count} Open Agentic Web manifest file(s)`),
+                      );
+                    }}
+                    onOpenSettings={() => setSettingsOpen(true)}
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+        </main>
+
+        {/* Clean Footer with honest demo disclosure & Open Agentic Web manifests */}
+        <footer className="mt-8 border-t border-slate-200 bg-white">
+          <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 text-[11px] text-slate-500">
+            <div>
+              ZephyrMart · Demo &amp; illustrative engineering sandbox (local browser storage; no real orders or certified FEA).
+            </div>
+            <div className="flex flex-wrap items-center gap-4 font-mono-num">
+              <a href="./agent-manifest.json" target="_blank" rel="noreferrer" className="hover:text-[#142238]">
+                agent-manifest.json
+              </a>
+              <a href="./zephyrmart.network.json" target="_blank" rel="noreferrer" className="hover:text-[#142238]">
+                zephyrmart.network.json
+              </a>
+              <a href="./agent-mcp.json" target="_blank" rel="noreferrer" className="hover:text-[#142238]">
+                agent-mcp.json
+              </a>
+            </div>
+          </div>
+        </footer>
+      </div>
+
+      {/* Floating AI Copilot Shortcut (outside AI Center & Overview) */}
+      {activeTab !== 'ai_agents' && activeTab !== 'overview' && (
+        <button
+          type="button"
+          onClick={() => setActiveTab('ai_agents')}
+          className="fixed bottom-5 right-5 z-30 inline-flex items-center gap-2 rounded-full bg-[#142238] hover:bg-[#1e3354] text-white px-4 py-2.5 text-xs font-semibold shadow-xl border border-[#FFC400]/60 cursor-pointer"
+          aria-label="Open AI Agent Center"
+        >
+          <Bot className="w-4 h-4 text-[#FFC400]" />
+          <span className="hidden sm:inline">AI Copilot</span>
+        </button>
+      )}
+
+      {/* Demo Data & Transparency Modal */}
+      {helpOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4"
+          onClick={() => setHelpOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-xl bg-white border border-slate-200 shadow-2xl overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-3.5 bg-[#142238] text-white flex items-center justify-between">
+              <h2 className="font-display text-sm font-semibold flex items-center gap-2">
+                <Info className="w-4 h-4 text-[#FFC400]" />
+                Demo Scope &amp; Data Disclaimers
+              </h2>
+              <button
+                type="button"
+                onClick={() => setHelpOpen(false)}
+                className="text-slate-300 hover:text-white cursor-pointer"
+                aria-label="Close notice"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-3 text-xs text-slate-700 leading-relaxed">
+              <p>
+                <strong>Illustrative 3D &amp; AxiomCAD Models:</strong> Geometry (including the Planetary Gearbox, Hydro Data Center, and 6-DOF Robotic Arm), section cuts, thermal overlays, and STL exports are illustrative client-side previews — not certified FEA or production CAD/CAM output.
+              </p>
+              <p>
+                <strong>Calculated Estimates:</strong> Mass, volume, surface area, safety factor, unit pricing, bulk credit EMI, and freight costs are approximate client-side formulas for demonstration.
+              </p>
+              <p>
+                <strong>Sample Marketplace &amp; Local RFQs:</strong> Supplier names, certifications, and tracking milestones are sample demo records stored solely in your browser&apos;s local storage. No real payments or shipments are processed.
+              </p>
+              <button
+                type="button"
+                onClick={() => setHelpOpen(false)}
+                className="w-full rounded-lg bg-[#FFC400] hover:bg-[#eab308] text-[#142238] py-2 text-xs font-bold cursor-pointer"
+              >
+                Got it
+              </button>
             </div>
           </div>
         </div>
-      </main>
-
-      {/* Clean Minimal Footer */}
-      <footer className="mt-10 border-t border-slate-200 bg-white">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
-          <div>ZephyrMart · Physical-AI CAD &amp; Industrial Supply-Chain Exchange</div>
-          <div className="flex flex-wrap items-center gap-4 font-mono-num">
-            <a href="./agent-manifest.json" target="_blank" rel="noreferrer" className="hover:text-slate-900">
-              agent-manifest.json
-            </a>
-            <a href="./zephyrmart.network.json" target="_blank" rel="noreferrer" className="hover:text-slate-900">
-              zephyrmart.network.json
-            </a>
-            <a href="./agent-mcp.json" target="_blank" rel="noreferrer" className="hover:text-slate-900">
-              agent-mcp.json
-            </a>
-            <span>Local Demo &amp; BYOK Ready · {formatInr(activeFreight.surfaceInr)} base lane</span>
-          </div>
-        </div>
-      </footer>
+      )}
 
       {/* Drawers & Modals */}
       <CartDrawer
@@ -971,7 +1160,7 @@ export default function App() {
               .filter((it) => it.quantity > 0),
           )
         }
-        onRemove={(itemId) => setCart((prev) => prev.filter((it) => it.id !== itemId))}
+        onRemove={(id) => setCart((prev) => prev.filter((it) => it.id !== id))}
         onChangeCompany={setCompanyName}
         onChangePin={setPinCode}
         onChangeFinancing={setFinancingTerm}
@@ -994,16 +1183,20 @@ export default function App() {
       <AiSettingsModal
         open={settingsOpen}
         config={aiConfig}
-        onChange={setAiConfig}
         onClose={() => setSettingsOpen(false)}
+        onChange={(next) => {
+          setAiConfig(next);
+          showToast(
+            next.mode === 'local'
+              ? 'Switched to Instant Local Demo Mode'
+              : `Connected BYOK config (${next.preset.toUpperCase()})`,
+          );
+        }}
       />
 
-      {/* Transient Toast */}
+      {/* Transient toast */}
       {toast && (
-        <div
-          role="status"
-          className="fixed bottom-5 right-5 z-50 rounded-lg bg-slate-900 text-white text-xs font-medium px-4 py-2.5 shadow-xl border border-slate-700"
-        >
+        <div className="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 rounded-lg bg-[#142238] text-white px-4 py-2.5 text-xs font-medium shadow-xl border border-[#FFC400]/50">
           {toast}
         </div>
       )}

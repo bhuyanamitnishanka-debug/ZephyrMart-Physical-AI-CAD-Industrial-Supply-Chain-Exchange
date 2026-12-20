@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { STLExporter } from 'three/addons/exporters/STLExporter.js';
 import {
   ChevronDown,
   ChevronUp,
@@ -12,6 +13,8 @@ import {
   RefreshCw,
   Glasses,
   Flame,
+  Scissors,
+  Download,
 } from 'lucide-react';
 import { CadConfig, MachineSpec, MaterialSpec, TelemetrySnapshot } from '../../types/zephyr';
 import { Translations } from '../../data/i18n';
@@ -24,20 +27,24 @@ interface CadViewportProps {
   material: MaterialSpec;
   telemetry: TelemetrySnapshot;
   t: Translations['cad'];
+  heightClass?: string;
+  hideTopSpec?: boolean;
   onToggleWireframe: () => void;
   onToggleExploded: () => void;
   onToggleAutoRotate: () => void;
   onToggleArVr: () => void;
   onToggleHeatmap: () => void;
+  onToggleSectionCut: () => void;
+  onRegisterStlExporter?: (fn: (() => void) | null) => void;
 }
 
-const DEFAULT_CAM_POS = new THREE.Vector3(3.4, 2.55, 4.15);
+const DEFAULT_CAM_POS = new THREE.Vector3(3.5, 2.55, 4.2);
 const DEFAULT_TARGET = new THREE.Vector3(0, 0.95, 0);
 
 const CAD_BG: Record<CadConfig['cadMode'], number> = {
-  autocad: 0x050d1a,
-  solidworks: 0x0c1626,
-  catia: 0x101322,
+  autocad: 0x0b1628,
+  solidworks: 0x161b22,
+  catia: 0x141824,
 };
 
 function detectSoftwareGl(): boolean {
@@ -61,11 +68,15 @@ export function CadViewport({
   material,
   telemetry,
   t,
+  heightClass = 'h-[340px] sm:h-[370px]',
+  hideTopSpec = false,
   onToggleWireframe,
   onToggleExploded,
   onToggleAutoRotate,
   onToggleArVr,
   onToggleHeatmap,
+  onToggleSectionCut,
+  onRegisterStlExporter,
 }: CadViewportProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const [webglFallback, setWebglFallback] = useState(false);
@@ -88,11 +99,14 @@ export function CadViewport({
     controls: OrbitControls;
     assembly: AssemblyHandle | null;
     arVrRingGroup: THREE.Group;
+    sectionGuide: THREE.Mesh;
+    clipPlane: THREE.Plane;
     grid: THREE.GridHelper;
     currentKey: string;
     rebuild: () => void;
     updateScaleAndMaterial: () => void;
     requestRender: () => void;
+    exportStl: () => void;
   } | null>(null);
 
   useEffect(() => {
@@ -114,7 +128,8 @@ export function CadViewport({
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.12;
+    renderer.toneMappingExposure = 1.15;
+    renderer.localClippingEnabled = true;
     renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = !isSoftwareGl;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -126,15 +141,13 @@ export function CadViewport({
       e.preventDefault();
       setWebglFallback(true);
     };
-    const handleContextRestored = () => {
-      setWebglFallback(false);
-    };
+    const handleContextRestored = () => setWebglFallback(false);
     renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
     renderer.domElement.addEventListener('webglcontextrestored', handleContextRestored);
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(CAD_BG[stateRef.current.config.cadMode]);
-    scene.fog = new THREE.FogExp2(CAD_BG[stateRef.current.config.cadMode], 0.052);
+    scene.fog = new THREE.FogExp2(CAD_BG[stateRef.current.config.cadMode], 0.048);
 
     const pmrem = new THREE.PMREMGenerator(renderer);
     scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
@@ -152,15 +165,15 @@ export function CadViewport({
     controls.enableDamping = !isSoftwareGl;
     controls.dampingFactor = 0.07;
     controls.target.copy(DEFAULT_TARGET);
-    controls.minDistance = 2.0;
+    controls.minDistance = 1.8;
     controls.maxDistance = 12;
     controls.maxPolarAngle = Math.PI / 2 - 0.03;
 
-    // 3-point warm/cool studio rig
-    const hemi = new THREE.HemisphereLight(0xcbe5ff, 0x0f172a, 0.9);
+    // 3-point warm/cool industrial studio lighting
+    const hemi = new THREE.HemisphereLight(0xdbeafe, 0x111827, 0.92);
     scene.add(hemi);
 
-    const keyLight = new THREE.DirectionalLight(0xfff4e0, 2.25);
+    const keyLight = new THREE.DirectionalLight(0xfff5e4, 2.3);
     keyLight.position.set(5, 7.5, 4.5);
     keyLight.castShadow = !isSoftwareGl;
     keyLight.shadow.mapSize.set(1024, 1024);
@@ -172,31 +185,50 @@ export function CadViewport({
     keyLight.shadow.normalBias = 0.02;
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.35);
-    rimLight.position.set(-4.5, 3.8, -5.0);
+    const rimLight = new THREE.DirectionalLight(0xffc400, 0.65);
+    rimLight.position.set(-4.5, 4.0, -4.5);
     scene.add(rimLight);
 
-    // Blueprint grid floor
-    const grid = new THREE.GridHelper(18, 24, 0x1e3a5f, 0x132033);
+    const fillLight = new THREE.DirectionalLight(0x38bdf8, 0.95);
+    fillLight.position.set(-3.5, 2.5, 4.0);
+    scene.add(fillLight);
+
+    // CAD grid floor
+    const grid = new THREE.GridHelper(18, 24, 0x2d3b4f, 0x1f2733);
     grid.position.y = -0.005;
     if (grid.material instanceof THREE.Material) {
-      grid.material.opacity = 0.6;
+      grid.material.opacity = 0.65;
       grid.material.transparent = true;
     }
     scene.add(grid);
 
-    // AR/VR spatial ring platform (toggled by arVrMode)
+    // Section-cut clipping plane & translucent guide (AxiomCAD merge)
+    const clipPlane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), 0.05);
+    const guideMat = new THREE.MeshBasicMaterial({
+      color: 0xffc400,
+      transparent: true,
+      opacity: 0.14,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const sectionGuide = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.2), guideMat);
+    sectionGuide.rotation.y = Math.PI / 2;
+    sectionGuide.position.set(0.05, 1.3, 0);
+    sectionGuide.visible = stateRef.current.config.sectionCut;
+    scene.add(sectionGuide);
+
+    // AR/VR spatial ring platform
     const arVrRingGroup = new THREE.Group();
     const ringMatOuter = new THREE.MeshBasicMaterial({
-      color: 0x06b6d4,
+      color: 0xffc400,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.62,
       side: THREE.DoubleSide,
     });
     const ringMatInner = new THREE.MeshBasicMaterial({
-      color: 0x3b82f6,
+      color: 0x38bdf8,
       transparent: true,
-      opacity: 0.48,
+      opacity: 0.45,
       side: THREE.DoubleSide,
     });
     const outerRing = new THREE.Mesh(new THREE.RingGeometry(2.15, 2.24, 64), ringMatOuter);
@@ -205,7 +237,7 @@ export function CadViewport({
     const innerRing = new THREE.Mesh(new THREE.RingGeometry(1.48, 1.53, 48), ringMatInner);
     innerRing.rotation.x = -Math.PI / 2;
     innerRing.position.y = 0.02;
-    const haloRing = new THREE.Mesh(new THREE.TorusGeometry(2.45, 0.018, 10, 72), ringMatOuter);
+    const haloRing = new THREE.Mesh(new THREE.TorusGeometry(2.45, 0.018, 10, 72), ringMatInner);
     haloRing.position.y = 1.25;
     arVrRingGroup.add(outerRing, innerRing, haloRing);
     arVrRingGroup.visible = stateRef.current.config.arVrMode;
@@ -241,10 +273,9 @@ export function CadViewport({
       const cfg = stateRef.current.config;
       const bgHex = CAD_BG[cfg.cadMode];
       scene.background = new THREE.Color(bgHex);
-      if (scene.fog instanceof THREE.FogExp2) {
-        scene.fog.color.setHex(bgHex);
-      }
+      if (scene.fog instanceof THREE.FogExp2) scene.fog.color.setHex(bgHex);
       arVrRingGroup.visible = cfg.arVrMode;
+      sectionGuide.visible = cfg.sectionCut;
 
       if (!assembly) return;
       const { machine: mac, material: mat } = stateRef.current;
@@ -258,6 +289,7 @@ export function CadViewport({
         assembly.root.scale.set(dScale, hScale, dScale * (0.88 + 0.12 * tScale));
       }
 
+      const activeClips = cfg.sectionCut ? [clipPlane] : [];
       const heatPalette = [0xef4444, 0xf97316, 0xfacc15, 0x22c55e, 0x06b6d4, 0x3b82f6];
       let meshIdx = 0;
       assembly.root.traverse((obj) => {
@@ -265,22 +297,23 @@ export function CadViewport({
           const mesh = obj as THREE.Mesh;
           if (mesh.material instanceof THREE.MeshStandardMaterial) {
             mesh.material.wireframe = cfg.wireframe || cfg.cadMode === 'autocad';
+            mesh.material.clippingPlanes = activeClips;
+            mesh.material.side = cfg.sectionCut ? THREE.DoubleSide : THREE.FrontSide;
+            mesh.material.needsUpdate = true;
             if (cfg.thermalHeatmap) {
               const hex = heatPalette[meshIdx % heatPalette.length];
               mesh.material.emissive.setHex(hex);
-              mesh.material.emissiveIntensity = 0.52;
+              mesh.material.emissiveIntensity = 0.5;
               meshIdx++;
+            } else if (!assembly.primaryMaterials.includes(mesh.material) && mesh.material.color.getHex() === 0xf59e0b) {
+              mesh.material.emissive.setHex(0xd97706);
+              mesh.material.emissiveIntensity = 0.9;
+            } else if (mesh.material.color.getHex() === 0x0ea5e9) {
+              mesh.material.emissive.setHex(0x0369a1);
+              mesh.material.emissiveIntensity = 0.45;
             } else {
-              if (!assembly.primaryMaterials.includes(mesh.material) && mesh.material.color.getHex() === 0xf59e0b) {
-                mesh.material.emissive.setHex(0xd97706);
-                mesh.material.emissiveIntensity = 0.9;
-              } else if (mesh.material.color.getHex() === 0x0ea5e9) {
-                mesh.material.emissive.setHex(0x0369a1);
-                mesh.material.emissiveIntensity = 0.45;
-              } else {
-                mesh.material.emissive.setHex(0x000000);
-                mesh.material.emissiveIntensity = 0;
-              }
+              mesh.material.emissive.setHex(0x000000);
+              mesh.material.emissiveIntensity = 0;
             }
           }
         }
@@ -291,6 +324,8 @@ export function CadViewport({
         pm.metalness = cfg.thermalHeatmap ? 0.25 : mat.metalness;
         pm.roughness = cfg.thermalHeatmap ? 0.5 : mat.roughness;
         pm.wireframe = cfg.wireframe || cfg.cadMode === 'autocad';
+        pm.clippingPlanes = activeClips;
+        pm.side = cfg.sectionCut ? THREE.DoubleSide : THREE.FrontSide;
       }
     };
 
@@ -306,6 +341,22 @@ export function CadViewport({
       sceneRef.current.assembly = next;
       sceneRef.current.currentKey = cfg.machineId;
       applyScaleAndMaterial(next);
+    };
+
+    const exportStl = () => {
+      const ref = sceneRef.current;
+      if (!ref?.assembly) return;
+      const exporter = new STLExporter();
+      const stlData = exporter.parse(ref.assembly.root, { binary: true });
+      const blob = new Blob([stlData], { type: 'application/octet-stream' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${stateRef.current.machine.sku.toLowerCase()}-preview.stl`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
     };
 
     let renderBusy = false;
@@ -346,10 +397,12 @@ export function CadViewport({
           p.object.position.copy(p.basePos).addScaledVector(p.explodeOffset, stateRef.current.explodeCurrent);
         }
         if (cfg.autoRotate && !isSoftwareGl) {
-          ref.assembly.root.rotation.y += dt * (cfg.arVrMode ? 0.65 : 0.45);
+          ref.assembly.root.rotation.y += dt * (cfg.arVrMode ? 0.65 : 0.42);
           for (const sp of ref.assembly.spinTargets) {
             if (cfg.machineId === 'turbojet' || cfg.machineId === 'spindle' || cfg.machineId === 'pump') {
               sp.rotation.x += dt * 4.2;
+            } else if (cfg.machineId === 'robot_arm') {
+              sp.rotation.y += dt * 0.85;
             } else {
               sp.rotation.z += dt * 1.15;
             }
@@ -414,13 +467,17 @@ export function CadViewport({
       controls,
       assembly: null,
       arVrRingGroup,
+      sectionGuide,
+      clipPlane,
       grid,
       currentKey: '',
       rebuild,
       updateScaleAndMaterial: () => applyScaleAndMaterial(sceneRef.current?.assembly ?? null),
       requestRender,
+      exportStl,
     };
 
+    onRegisterStlExporter?.(exportStl);
     rebuild();
     if (!isSoftwareGl) renderer.compile(scene, camera);
     requestRender();
@@ -438,6 +495,7 @@ export function CadViewport({
 
     return () => {
       disposed = true;
+      onRegisterStlExporter?.(null);
       cancelAnimationFrame(frameId);
       clearTimeout(frameId);
       resizeObserver.disconnect();
@@ -448,6 +506,7 @@ export function CadViewport({
         scene.remove(sceneRef.current.assembly.root);
         sceneRef.current.assembly.dispose();
       }
+      guideMat.dispose();
       ringMatOuter.dispose();
       ringMatInner.dispose();
       shadowTex.dispose();
@@ -477,6 +536,7 @@ export function CadViewport({
     config.cadMode,
     config.arVrMode,
     config.thermalHeatmap,
+    config.sectionCut,
   ]);
 
   const handleResetView = () => {
@@ -487,6 +547,10 @@ export function CadViewport({
     sceneRef.current?.requestRender();
   };
 
+  const handleDownloadStl = () => {
+    sceneRef.current?.exportStl();
+  };
+
   const modeLabel =
     config.cadMode === 'autocad'
       ? 'AutoCAD Drafting'
@@ -495,7 +559,7 @@ export function CadViewport({
         : 'SolidWorks Parametric';
 
   return (
-    <div className="relative w-full h-[340px] sm:h-[370px] rounded-xl overflow-hidden border border-slate-800 cad-grid-bg select-none">
+    <div className={`relative w-full ${heightClass} rounded-xl overflow-hidden border border-slate-700/80 cad-grid-bg select-none`}>
       {!webglFallback ? (
         <div ref={mountRef} className="w-full h-full" />
       ) : (
@@ -507,35 +571,37 @@ export function CadViewport({
             thicknessMm={config.thicknessMm}
             className="w-full h-full object-contain"
           />
-          <div className="absolute bottom-14 left-1/2 -translate-x-1/2 bg-slate-900/95 border border-slate-700 text-slate-300 text-xs px-3 py-1.5 rounded-md whitespace-nowrap">
+          <div className="absolute bottom-14 left-1/2 -translate-x-1/2 bg-[#161b22]/95 border border-slate-700 text-slate-300 text-xs px-3 py-1.5 rounded-md whitespace-nowrap">
             {t.fallbackNote}
           </div>
         </div>
       )}
 
       {/* Top overlay spec */}
-      <div className="pointer-events-none absolute top-3 left-3 right-3 flex items-start justify-between gap-3">
-        <div className="bg-[#0b1120]/90 border border-slate-700/70 rounded-lg px-3 py-1.5">
-          <div className="text-[11px] font-mono-num text-cyan-400 tracking-wide">
-            {modeLabel} · {material.shortName}
+      {!hideTopSpec && (
+        <div className="pointer-events-none absolute top-3 left-3 right-3 flex items-start justify-between gap-3">
+          <div className="bg-[#0e141c]/90 border border-slate-700/70 rounded-lg px-3 py-1.5">
+            <div className="text-[11px] font-mono-num text-[#FFC400] tracking-wide">
+              {modeLabel} · {material.shortName}
+            </div>
+            <div className="text-xs font-medium text-slate-100 truncate max-w-[240px]">
+              {machine.name.en}
+            </div>
           </div>
-          <div className="text-xs font-medium text-slate-100 truncate max-w-[240px]">
-            {machine.name.en}
+          <div className="hidden sm:block bg-[#0e141c]/90 border border-slate-700/70 rounded-lg px-2.5 py-1.5 text-right">
+            <div className="text-[11px] font-mono-num text-slate-200">
+              {telemetry.netMassKg.toFixed(2)} kg · {telemetry.volumeCm3} cm³ (Est.)
+            </div>
+            <div className="text-[10px] text-slate-400">
+              {config.sectionCut ? 'Section Cut Plane Active' : config.thermalHeatmap ? 'Illustrative Thermal Map' : 'Illustrative 3D · Drag to orbit'}
+            </div>
           </div>
         </div>
-        <div className="hidden sm:block bg-[#0b1120]/90 border border-slate-700/70 rounded-lg px-2.5 py-1.5 text-right">
-          <div className="text-[11px] font-mono-num text-slate-200">
-            {telemetry.netMassKg.toFixed(2)} kg · {telemetry.volumeCm3} cm³
-          </div>
-          <div className="text-[10px] text-slate-400">
-            {config.thermalHeatmap ? 'Thermal FEA Overlay' : t.dragHint}
-          </div>
-        </div>
-      </div>
+      )}
 
       {/* Thermal legend when active */}
       {config.thermalHeatmap && (
-        <div className="pointer-events-none absolute top-16 right-3 bg-[#0b1120]/90 border border-slate-700/70 rounded-md px-2 py-1 text-[10px] font-mono-num text-slate-200">
+        <div className="pointer-events-none absolute top-16 right-3 bg-[#0e141c]/90 border border-slate-700/70 rounded-md px-2 py-1 text-[10px] font-mono-num text-slate-200">
           25°C <span className="inline-block w-14 h-1.5 align-middle mx-1 rounded-full bg-gradient-to-r from-blue-500 via-emerald-400 via-yellow-400 to-red-500" /> {material.maxTempC}°C
         </div>
       )}
@@ -545,20 +611,20 @@ export function CadViewport({
         <button
           type="button"
           onClick={() => setDockOpen((v) => !v)}
-          className="mb-1 inline-flex items-center gap-1 rounded-t-md bg-[#0b1120]/95 border border-slate-700/80 px-2.5 py-0.5 text-[11px] font-medium text-slate-300 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          className="mb-1 inline-flex items-center gap-1 rounded-t-md bg-[#0e141c]/95 border border-slate-700/80 px-2.5 py-0.5 text-[11px] font-medium text-slate-300 hover:text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer"
         >
           {dockOpen ? <ChevronDown className="w-3 h-3" /> : <ChevronUp className="w-3 h-3" />}
           {dockOpen ? t.hideDock : t.showDock}
         </button>
 
         {dockOpen && (
-          <div className="flex flex-wrap justify-center items-center gap-1 bg-[#0b1120]/95 border border-slate-700/80 rounded-lg p-1 shadow-xl">
+          <div className="flex flex-wrap justify-center items-center gap-1 bg-[#0e141c]/95 border border-slate-700/80 rounded-lg p-1 shadow-xl">
             <button
               type="button"
               onClick={onToggleWireframe}
               className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 config.wireframe || config.cadMode === 'autocad'
-                  ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
+                  ? 'bg-[#FFC400]/20 text-[#FFC400] border border-[#FFC400]/45'
                   : 'text-slate-300 hover:bg-slate-800 border border-transparent'
               }`}
             >
@@ -571,7 +637,7 @@ export function CadViewport({
               onClick={onToggleExploded}
               className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 config.exploded
-                  ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
+                  ? 'bg-[#FFC400]/20 text-[#FFC400] border border-[#FFC400]/45'
                   : 'text-slate-300 hover:bg-slate-800 border border-transparent'
               }`}
             >
@@ -581,10 +647,24 @@ export function CadViewport({
 
             <button
               type="button"
+              onClick={onToggleSectionCut}
+              className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                config.sectionCut
+                  ? 'bg-[#FFC400]/20 text-[#FFC400] border border-[#FFC400]/45'
+                  : 'text-slate-300 hover:bg-slate-800 border border-transparent'
+              }`}
+              title="AxiomCAD cross-section clipping plane"
+            >
+              <Scissors className="w-3 h-3" />
+              Section
+            </button>
+
+            <button
+              type="button"
               onClick={onToggleArVr}
               className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 config.arVrMode
-                  ? 'bg-teal-500/25 text-teal-200 border border-teal-400/50'
+                  ? 'bg-sky-500/25 text-sky-200 border border-sky-400/50'
                   : 'text-slate-300 hover:bg-slate-800 border border-transparent'
               }`}
             >
@@ -597,7 +677,7 @@ export function CadViewport({
               onClick={onToggleHeatmap}
               className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 config.thermalHeatmap
-                  ? 'bg-amber-500/25 text-amber-200 border border-amber-400/50'
+                  ? 'bg-orange-500/25 text-orange-200 border border-orange-400/50'
                   : 'text-slate-300 hover:bg-slate-800 border border-transparent'
               }`}
             >
@@ -610,13 +690,25 @@ export function CadViewport({
               onClick={onToggleAutoRotate}
               className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-md text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 config.autoRotate
-                  ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
+                  ? 'bg-slate-700/80 text-white border border-slate-500/50'
                   : 'text-slate-300 hover:bg-slate-800 border border-transparent'
               }`}
             >
               <RotateCw className="w-3 h-3" />
               {t.rotate}
             </button>
+
+            {!webglFallback && (
+              <button
+                type="button"
+                onClick={handleDownloadStl}
+                className="inline-flex items-center gap-1 px-2 py-1.5 rounded-md text-[11px] font-semibold bg-[#FFC400] text-[#142238] hover:bg-[#eab308] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                title="Download displayed 3D geometry as STL preview"
+              >
+                <Download className="w-3 h-3" />
+                STL
+              </button>
+            )}
 
             <button
               type="button"

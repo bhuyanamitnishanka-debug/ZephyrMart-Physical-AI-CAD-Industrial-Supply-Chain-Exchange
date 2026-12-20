@@ -31,6 +31,8 @@ export interface AgentActionResult {
     cadMode?: CadMode;
     arVrMode?: boolean;
     thermalHeatmap?: boolean;
+    sectionCut?: boolean;
+    exportStl?: boolean;
     openCourseId?: CourseDisciplineId;
     pinCode?: string;
     language?: Language;
@@ -73,6 +75,8 @@ export function parseLocalCommand(
 
   // 2. Machine selection
   const machineMatchers: Array<[RegExp, MachineId]> = [
+    [/hydro.*data|data center|axiom.*hydro|हाइड्रो/, 'hydro_dc'],
+    [/robot.*arm|6-?dof|manipulator|रोबोटिक|ରୋବୋଟିକ୍/, 'robot_arm'],
     [/turbine blade|investment.*blade|airfoil|टर्बाइन ब्लेड|ଟର୍ବାଇନ୍ ବ୍ଲେଡ୍/, 'turbine_blade'],
     [/turbojet|jet|turbine|टर्बोजेट|टर्बाइन|ଟର୍ବୋଜେଟ୍|ଟର୍ବାଇନ୍/, 'turbojet'],
     [/bess|battery|storage|बैटरी|ବ୍ୟାଟେରୀ/, 'bess'],
@@ -172,9 +176,20 @@ export function parseLocalCommand(
     activeAgents.push('physics_bom');
     notes.push('Enabled thermal/stress heat-map overlay.');
   }
+  if (/section\s*cut|cross.?section|cutaway/.test(q)) {
+    mutations.sectionCut = true;
+    activeAgents.push('cad_geometry');
+    notes.push('Enabled cross-section clipping plane (AxiomCAD section cut).');
+  }
+  if (/\bstl\b|download.*stl|export.*stl/.test(q)) {
+    mutations.exportStl = true;
+    activeAgents.push('cad_geometry');
+    notes.push('Triggered STL geometry preview download.');
+  }
 
   // 4c. Engineering Academy courses
   const courseMatchers: Array<[RegExp, CourseDisciplineId, string]> = [
+    [/layout engineering|facility layout|site.*layout|pipe.?rack|plot plan|layout.*course/, 'layout_engineering', 'Layout Engineering'],
     [/investment casting.*course|casting course|wax die/, 'investment_casting', 'Investment Casting'],
     [/industrial.*course|plant layout/, 'industrial', 'Industrial Engineering'],
     [/mechanical.*course|gd&t/, 'mechanical', 'Mechanical Engineering'],

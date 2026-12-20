@@ -45,6 +45,34 @@ function DraftingSchematic({ disciplineId }: { disciplineId: CourseDisciplineId 
           <text x="256" y="52" fill="#cbd5e1" fontSize="9" fontFamily="IBM Plex Mono, monospace" stroke="none">DISPATCH</text>
         </g>
       )}
+      {disciplineId === 'layout_engineering' && (
+        <g fill="none" stroke="#38bdf8" strokeWidth="1.5">
+          {/* Site plot boundary */}
+          <rect x="18" y="16" width="324" height="118" stroke="#64748b" strokeDasharray="5 3" />
+          {/* Overhead crane runway rail */}
+          <line x1="28" y1="26" x2="292" y2="26" stroke="#f59e0b" strokeDasharray="4 2" />
+          <line x1="28" y1="68" x2="292" y2="68" stroke="#f59e0b" strokeDasharray="4 2" />
+          {/* Equipment bays */}
+          <rect x="34" y="32" width="68" height="30" />
+          <rect x="122" y="32" width="68" height="30" />
+          <rect x="210" y="32" width="68" height="30" />
+          <rect x="34" y="92" width="82" height="28" stroke="#2dd4bf" />
+          <rect x="196" y="92" width="82" height="28" stroke="#2dd4bf" />
+          {/* Pipe-rack & egress corridor */}
+          <line x1="28" y1="80" x2="290" y2="80" stroke="#2dd4bf" strokeWidth="2.2" />
+          <line x1="102" y1="47" x2="122" y2="47" stroke="#f59e0b" strokeWidth="1.2" />
+          <text x="41" y="50" fill="#cbd5e1" fontSize="7.5" fontFamily="IBM Plex Mono, monospace" stroke="none">FURNACE</text>
+          <text x="134" y="50" fill="#cbd5e1" fontSize="7.5" fontFamily="IBM Plex Mono, monospace" stroke="none">PRESS</text>
+          <text x="218" y="50" fill="#cbd5e1" fontSize="7.5" fontFamily="IBM Plex Mono, monospace" stroke="none">PUMP SKID</text>
+          <text x="44" y="109" fill="#99f6e4" fontSize="7.5" fontFamily="IBM Plex Mono, monospace" stroke="none">BESS / HV</text>
+          <text x="206" y="109" fill="#99f6e4" fontSize="7.5" fontFamily="IBM Plex Mono, monospace" stroke="none">DOCK / BAY</text>
+          <text x="124" y="109" fill="#94a3b8" fontSize="7" fontFamily="IBM Plex Mono, monospace" stroke="none">1.8m CLEAR</text>
+          {/* North arrow */}
+          <line x1="318" y1="54" x2="318" y2="30" stroke="#cbd5e1" />
+          <polygon points="318,24 313,34 323,34" fill="#38bdf8" stroke="none" />
+          <text x="314" y="65" fill="#e2e8f0" fontSize="8" fontFamily="IBM Plex Mono, monospace" stroke="none">N</text>
+        </g>
+      )}
       {disciplineId === 'mechanical' && (
         <g fill="none" stroke="#38bdf8" strokeWidth="1.6">
           <circle cx="96" cy="75" r="38" />
@@ -141,7 +169,7 @@ export function EngineeringAcademy({
         <div>
           <h2 className="font-display text-base font-semibold flex items-center gap-2">
             <BookOpen className="w-4 h-4 text-cyan-400" />
-            Engineering Academy &amp; Manual Drafting Lab (7 Disciplines)
+            Engineering Academy &amp; Manual Drafting Lab (8 Disciplines)
           </h2>
           <p className="text-xs text-slate-300 mt-0.5">
             Structured Udemy-style modules with orthographic blueprints, AutoCAD/SolidWorks labs, and downloadable syllabi.
@@ -158,7 +186,7 @@ export function EngineeringAcademy({
 
       {expanded && (
         <div className="p-5 space-y-4">
-          {/* 7 Engineering Branch Tabs */}
+          {/* 8 Engineering Branch Tabs */}
           <div className="flex flex-wrap gap-1.5">
             {ENGINEERING_COURSES.map((c) => (
               <button

@@ -73,6 +73,28 @@ export function BlueprintSvg({
           {/* Tip shroud */}
           <rect x="198" y="38" width="54" height="10" rx="2" stroke="#f59e0b" fill="rgba(245,158,11,0.18)" />
         </g>
+      ) : machineId === 'hydro_dc' ? (
+        <g fill="none" stroke="#38bdf8" strokeWidth="2">
+          <rect x="70" y="218" width="260" height="16" rx="2" stroke="#94a3b8" />
+          <rect x="86" y="88" width="186" height="130" rx="3" stroke="#cbd5e1" fill="rgba(15,23,42,0.7)" />
+          {[104, 146, 188, 230].map((rx) => (
+            <rect key={rx} x={rx} y="106" width="30" height="96" rx="2" stroke="#2dd4bf" fill="rgba(45,212,191,0.12)" />
+          ))}
+          <line x1="86" y1="68" x2="296" y2="68" stroke="#38bdf8" strokeWidth="4" />
+          <line x1="86" y1="54" x2="296" y2="54" stroke="#f59e0b" strokeWidth="3.5" />
+          <rect x="290" y="108" width="38" height="110" rx="8" stroke="#cbd5e1" fill="rgba(148,163,184,0.14)" />
+        </g>
+      ) : machineId === 'robot_arm' ? (
+        <g fill="none" stroke="#38bdf8" strokeWidth="2">
+          <rect x="108" y="220" width="96" height="22" rx="3" stroke="#94a3b8" fill="rgba(148,163,184,0.16)" />
+          <rect x="132" y="184" width="48" height="36" rx="4" stroke="#cbd5e1" />
+          <line x1="156" y1="184" x2="122" y2="104" stroke="#ffc400" strokeWidth="14" strokeLinecap="round" />
+          <line x1="122" y1="104" x2="256" y2="78" stroke="#cbd5e1" strokeWidth="10" strokeLinecap="round" />
+          <circle cx="156" cy="184" r="10" fill="#0f172a" stroke="#ffc400" />
+          <circle cx="122" cy="104" r="10" fill="#0f172a" stroke="#38bdf8" />
+          <circle cx="256" cy="78" r="8" fill="#0f172a" stroke="#2dd4bf" />
+          <path d="M 264 66 L 294 66 M 264 90 L 294 90" stroke="#2dd4bf" strokeWidth="3.5" strokeLinecap="round" />
+        </g>
       ) : (
         <g fill="none" stroke="#38bdf8" strokeWidth="2">
           {/* Custom flanged parametric part */}

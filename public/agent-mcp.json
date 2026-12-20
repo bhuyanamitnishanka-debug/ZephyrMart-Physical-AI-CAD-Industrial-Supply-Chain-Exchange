@@ -7,19 +7,19 @@
     {
       "name": "website_get_catalog_state",
       "effect": "read",
-      "description": "Returns the 8 industrial machines, active CAD configuration, live physics telemetry, pricing tiers, freight quote, cart items, and tracked orders.",
+      "description": "Returns the 11 industrial machines (including AxiomCAD Hydro Data Center and 6-DOF Robotic Arm), active CAD configuration, live physics telemetry, pricing tiers, freight quote, cart items, and tracked orders.",
       "inputSchema": { "type": "object", "properties": {} }
     },
     {
       "name": "website_select_machine",
       "effect": "write",
-      "description": "Selects one of the 8 industrial machines in the 3D CAD studio.",
+      "description": "Selects one of the 11 industrial machines in the 3D CAD studio.",
       "inputSchema": {
         "type": "object",
         "properties": {
           "machineId": {
             "type": "string",
-            "enum": ["turbojet", "bess", "spindle", "press", "gearbox", "pump", "furnace", "turbine_blade", "custom"]
+            "enum": ["turbojet", "bess", "spindle", "press", "gearbox", "pump", "furnace", "turbine_blade", "hydro_dc", "robot_arm", "custom"]
           }
         },
         "required": ["machineId"]

@@ -104,6 +104,7 @@ export function CadCustomizerPanel({
           onToggleAutoRotate={() => onUpdateConfig({ autoRotate: !config.autoRotate })}
           onToggleArVr={() => onUpdateConfig({ arVrMode: !config.arVrMode })}
           onToggleHeatmap={() => onUpdateConfig({ thermalHeatmap: !config.thermalHeatmap })}
+          onToggleSectionCut={() => onUpdateConfig({ sectionCut: !config.sectionCut })}
         />
 
         {/* 4-column live physical telemetry strip */}

@@ -29,6 +29,33 @@ export const ENGINEERING_COURSES: EngineeringCourse[] = [
     ],
   },
   {
+    id: 'layout_engineering',
+    shortLabel: 'Layout Engineering',
+    title: {
+      en: 'Layout Engineering: Plant, Facility, Utility & Piping Layouts',
+      hi: 'लेआउट इंजीनियरिंग: प्लांट, फैसिलिटी, यूटिलिटी एवं पाइपिंग',
+      or: 'ଲେଆଉଟ୍ ଇଞ୍ଜିନିୟରିଂ: ପ୍ଲାଣ୍ଟ୍, ଫ୍ୟାସିଲିଟି ଓ ପାଇପିଂ ଲେଆଉଟ୍',
+    },
+    instructor: 'Er. B. Tripathy',
+    level: 'Beginner to Advanced',
+    totalHours: 18,
+    summary: {
+      en: 'End-to-end site master planning, equipment spacing & maintenance envelopes, pipe-rack routing, crane bay clearance, utility corridors, and fire/egress zoning.',
+      hi: 'साइट मास्टर प्लानिंग, उपकरण स्पेसिंग, पाइप-रैक रूटिंग, क्रेन-बे क्लीयरेंस, यूटिलिटी कॉरिडोर और सुरक्षा ज़ोनिंग।',
+      or: 'ସାଇଟ୍ ମାଷ୍ଟର୍ ପ୍ଲାନିଂ, ଉପକରଣ ସ୍ପେସିଂ, ପାଇପ୍-ର୍ୟାକ୍ ରୁଟିଂ, କ୍ରେନ୍-ବେ କ୍ଲିୟରାନ୍ସ ଓ ସୁରକ୍ଷା ଜୋନିଂ।',
+    },
+    cadToolFocus: 'AutoCAD Plant 3D + Site Masterplan',
+    draftingStandard: 'ISO 10628 / NFPA 101 / OSHA 1910',
+    linkedMachineId: 'furnace',
+    linkedMaterialId: 'en8_steel',
+    modules: [
+      { id: 'lay-1', title: 'Site Plot Plan, North Arrow & Utility Corridors', durationMin: 50, labTask: 'Draft a 40m × 24m factory plot with truck turning radius and HT/LT cable trenches.' },
+      { id: 'lay-2', title: 'Equipment Spacing, Crane Bay & Maintenance Envelopes', durationMin: 60, labTask: 'Dimension 1.8m maintenance clearances around the 25 kW Induction Furnace bay.' },
+      { id: 'lay-3', title: 'Pipe-Rack Elevation, Drainage Slope & Exhaust Ducting', durationMin: 55, labTask: 'Route cooling-water headers, compressed-air loop, and 1:100 floor drainage slope.' },
+      { id: 'lay-4', title: 'Fire Egress Zoning, Clash Review & AR/VR Walkthrough', durationMin: 45, labTask: 'Verify 1.5m egress aisles and launch the furnace model in AR/VR Spatial Preview.' },
+    ],
+  },
+  {
     id: 'mechanical',
     shortLabel: 'Mechanical',
     title: {

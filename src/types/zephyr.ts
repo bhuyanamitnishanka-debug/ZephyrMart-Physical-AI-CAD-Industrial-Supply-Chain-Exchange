@@ -1,5 +1,13 @@
 export type Language = 'en' | 'hi' | 'or';
 
+export type WorkspaceTab =
+  | 'overview'
+  | 'marketplace'
+  | 'cad_studio'
+  | 'academy'
+  | 'supply_chain'
+  | 'ai_agents';
+
 export type MachineId =
   | 'turbojet'
   | 'bess'
@@ -9,6 +17,8 @@ export type MachineId =
   | 'pump'
   | 'furnace'
   | 'turbine_blade'
+  | 'hydro_dc'
+  | 'robot_arm'
   | 'custom';
 
 export type CadMode = 'autocad' | 'solidworks' | 'catia';
@@ -100,6 +110,7 @@ export interface CadConfig {
   cadMode: CadMode;
   arVrMode: boolean;
   thermalHeatmap: boolean;
+  sectionCut: boolean;
 }
 
 export interface BulkTier {
@@ -234,6 +245,7 @@ export interface AiProviderConfig {
 
 export type CourseDisciplineId =
   | 'industrial'
+  | 'layout_engineering'
   | 'mechanical'
   | 'electrical'
   | 'investment_casting'

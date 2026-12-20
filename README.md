@@ -9,10 +9,11 @@ Live Demo URL: **https://bhuyanamitnishanka-debug.github.io/ZephyrMart-Physical-
 
 This repository hosts the complete public build of **Project Zephyr × ZephyrMart**, combining:
 
-- **Voice-Controlled Physical-AI 3D CAD Studio** — AutoCAD 2D/3D Drafting, SolidWorks Parametric Assembly, and Dassault Systèmes CATIA / Simulation viewport modes with AR/VR spatial preview, exploded assembly animation, thermal/stress heat-map overlay, live RPM spin, and 2D blueprint SVG fallback.
-- **9 Parametric 3D Industrial Models** — 500N Micro-Turbojet Engine, 100 kWh Modular BESS Battery Rack, 5-Axis CNC Electro-Spindle, 20-Ton Hydraulic C-Frame Press, Helical Planetary Gearbox, Centrifugal Multistage Fluid Pump, 25 kW Induction Billet Furnace, Investment Casting Turbine Blade, and Custom Parametric Component.
-- **End-to-End B2B Supply-Chain Exchange** — IndiaMART-style verified supplier catalog, Amazon Business streamlined checkout, OfBusiness raw-material-linked bulk pricing & 30/60/90-day MSME B2B credit/EMI calculator, and Delhivery weight-based heavy-freight quoting with a 5-stage live shipment tracker.
-- **Engineering Academy & Manual Drafting Lab (7 Disciplines)** — Udemy-style module trackers, orthographic drafting SVG previews, AutoCAD/SolidWorks lab exercises, and downloadable syllabus/workbook exports across Industrial, Mechanical, Electrical, Investment Casting, Chemical (P&ID), Adhesive & Bonding, and 3D Printing / Additive Manufacturing engineering.
+- **ZephyrMart 2.0 Industrial Engineering Cockpit** — Deep navy sidebar navigation across 6 separated workspaces (`Overview`, `Industrial Marketplace`, `AI CAD Studio`, `Engineering Academy`, `Supply Chain & RFQ`, `AI Agent Center`) with clean light cards, industrial yellow accents, graphite 3D viewport, and explicit labels distinguishing demo/illustrative models from calculated estimates.
+- **Voice-Controlled Physical-AI 3D CAD Studio (+ AxiomCAD Merge)** — 3-pane pro workstation (Component Tree | Graphite 3D Viewport | Engineering Properties + expandable AI command drawer) with AutoCAD/SolidWorks/CATIA modes, **section-cut clipping plane**, **binary STL geometry export**, AR/VR spatial preview, exploded assembly animation, thermal/stress heat-map overlay, and 2D blueprint SVG fallback.
+- **11 Parametric 3D Industrial Models** — 500N Micro-Turbojet Engine, 100 kWh Modular BESS Battery Rack, 5-Axis CNC Electro-Spindle, 20-Ton Hydraulic C-Frame Press, Helical Planetary Gearbox, Centrifugal Multistage Fluid Pump, 25 kW Induction Billet Furnace, Investment Casting Turbine Blade, **Hydro Data Center Pod (AxiomCAD)**, **6-DOF Articulated Robotic Arm (AxiomCAD)**, and Custom Parametric Component.
+- **End-to-End B2B Supply-Chain Exchange** — Searchable demo catalog, streamlined RFQ cart checkout, simulated bulk pricing & 30/60/90-day credit/EMI calculator, and weight-based heavy-freight quoting with a 5-stage local shipment tracker.
+- **Engineering Academy & Manual Drafting Lab (8 Disciplines)** — Udemy-style module trackers, orthographic drafting SVG previews, AutoCAD/SolidWorks lab exercises, and downloadable syllabus/workbook exports across Industrial, Layout Engineering, Mechanical, Electrical, Investment Casting, Chemical (P&ID), Adhesive & Bonding, and 3D Printing / Additive Manufacturing engineering.
 - **Trilingual UI & Browser-Native Voice AI** — English, हिन्दी (Hindi), and ଓଡ଼ିଆ (Odia) with `SpeechRecognition` and `speechSynthesis`.
 - **Zero-Server Client Architecture** — Runs immediately in **Instant Local Demo Mode** with no API key required, plus optional **Bring Your Own Key (BYOK)** AI Model Settings (Mozilla Otari, OpenRouter, or Gemini stored strictly in browser `localStorage`).
 
@@ -37,6 +38,32 @@ npm run dev      # starts local dev server on port 3000
 npm run lint     # TypeScript type-check (tsc --noEmit)
 npm run build    # outputs production bundle + Open Agentic Web files to dist/
 ```
+
+To preview the built static GitHub Pages bundle locally with Python:
+
+```bash
+python3 -m http.server 8000 --directory dist
+```
+
+Then open `http://localhost:8000`. Because Vite bundles Three.js directly into `dist/`, the built site does not depend on external `unpkg` CDN modules.
+
+---
+
+## Merged AxiomCAD Interactive Demo
+
+The **AxiomCAD Interactive Demo** (`https://bhuyanamitnishanka-debug.github.io/AxiomCAD-Demo/`) is merged directly into the **AI CAD Studio** workspace of this GitHub Pages application.
+
+### Merged Features
+- Switch between the **Helical Planetary Gearbox**, **Hydro Data Center Pod**, and **6-DOF Articulated Robotic Arm** (alongside 8 additional ZephyrMart industrial machines).
+- Interactive orbit and zoom inside the `#161B22` graphite 3D viewport.
+- Toggle **Wireframe**, **Section-Cut** clipping plane, and **Exploded Assembly** views.
+- Download the displayed 3D geometry directly as a binary **`.stl` preview** (plus BOM `.csv` and engineering spec `.doc`/`.txt` exports in ZephyrMart).
+
+### Demo Limitations
+- Models, supplier listings, pricing, credit/EMI terms, and material/mass values are **illustrative only** for demonstration.
+- No certified engineering analysis or FEA is performed, and the displayed safety factor is a **rough client-side estimate** (not analyzed or validated for production manufacturing).
+- This frontend runs entirely in browser `localStorage` and does not connect to a production CAD/CAM, payment, or logistics service.
+- Geometry exports from the 3D viewport are provided as **STL previews only**.
 
 ---
 
