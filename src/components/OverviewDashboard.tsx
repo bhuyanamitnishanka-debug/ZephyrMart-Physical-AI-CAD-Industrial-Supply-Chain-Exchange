@@ -310,6 +310,7 @@ export function OverviewDashboard({
                 telemetry={telemetry}
                 t={tCad}
                 heightClass="h-[310px] sm:h-[340px]"
+                hideTopSpec
                 onToggleWireframe={() => onUpdateConfig({ wireframe: !config.wireframe })}
                 onToggleExploded={() => onUpdateConfig({ exploded: !config.exploded })}
                 onToggleAutoRotate={() => onUpdateConfig({ autoRotate: !config.autoRotate })}
@@ -319,8 +320,18 @@ export function OverviewDashboard({
                 onRegisterStlExporter={onRegisterStlExporter}
               />
 
+              {/* Compact top-left mode label */}
+              <div className="pointer-events-none absolute top-3 left-3 rounded-lg bg-[#0e141c]/90 border border-slate-700/75 px-2.5 py-1.5 text-[11px] font-mono-num text-[#FFC400]">
+                {config.cadMode === 'autocad'
+                  ? 'AutoCAD Drafting'
+                  : config.cadMode === 'catia'
+                    ? 'CATIA Simulation'
+                    : 'SolidWorks 3D'}{' '}
+                · {activeMaterial.shortName}
+              </div>
+
               {/* Compact Key Specs overlay (clearly labeled Est.) */}
-              <div className="hidden md:block pointer-events-none absolute top-16 right-3 w-44 rounded-lg bg-[#0e141c]/90 border border-slate-700/75 p-2.5 text-[11px]">
+              <div className="hidden md:block pointer-events-none absolute top-3 right-3 w-44 rounded-lg bg-[#0e141c]/90 border border-slate-700/75 p-2.5 text-[11px]">
                 <div className="font-semibold text-white pb-1 mb-1.5 border-b border-slate-700/70 flex items-center justify-between">
                   <span>Key Specs</span>
                   <span className="text-[9px] text-[#FFC400] font-mono-num">EST.</span>

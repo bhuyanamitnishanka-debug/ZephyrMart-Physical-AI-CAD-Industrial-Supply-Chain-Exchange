@@ -42,10 +42,11 @@ npm run build    # outputs production bundle + Open Agentic Web files to dist/
 To preview the built static GitHub Pages bundle locally with Python:
 
 ```bash
+npm run build
 python3 -m http.server 8000 --directory dist
 ```
 
-Then open `http://localhost:8000`. Because Vite bundles Three.js directly into `dist/`, the built site does not depend on external `unpkg` CDN modules.
+Then open `http://localhost:8000`. All Three.js modules (`OrbitControls`, `RoomEnvironment`, `STLExporter`) are bundled directly into `dist/`, so no external CDN or internet connection is required to load the 3D CAD viewer locally.
 
 ---
 
