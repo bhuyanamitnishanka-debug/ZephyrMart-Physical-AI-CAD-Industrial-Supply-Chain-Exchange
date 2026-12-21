@@ -1,0 +1,119 @@
+{
+  "process_id": "IND-CAST-MADHUCHISTAVIDHANA-001",
+  "process_name": "Madhuchistavidhana (Traditional Indian Investment / Lost-Wax Casting)",
+  "dataset_type": "educational_reference_and_ai_training_schema",
+  "disclaimer": "Historical metallurgical and process-reference data compiled for educational digital-twin visualization. Not a certified foundry procedure or production FEA specification.",
+  "variants": [
+    {
+      "variant_name": "Chola_Swamimalai_Solid_Casting",
+      "cad_design_rules": {
+        "proportion_system": "Shilpa Shastra Tala-Angula modular grid",
+        "draft_angles_required": false,
+        "undercuts_allowed": true,
+        "parting_line": "None (monolithic seamless investment shell)",
+        "gating_system": "Integrated wax sprue and runner funnel with dedicated gas-escape vents"
+      },
+      "pattern_material": {
+        "type": "Carvable Modeling Wax Compound",
+        "composition_ratio": {
+          "pure_beeswax": 4,
+          "dammar_resin_kungiliyam": 4,
+          "groundnut_oil": 1
+        },
+        "processing": "Melt resin and oil, stir in beeswax, strain through cloth into cold water"
+      },
+      "mold_shell_layers": [
+        {
+          "layer": 1,
+          "name": "Face Coat",
+          "thickness_mm": "3.0",
+          "materials": ["Fine alluvial riverbed silt (vandal mann)", "Charred paddy husk", "Cow dung"],
+          "curing": "Shade or mild sun drying to prevent wax deformation",
+          "function": "Captures micro-details and provides a smooth, non-reactive refractory interface against molten metal."
+        },
+        {
+          "layer": 2,
+          "name": "Intermediate Coat",
+          "thickness_mm": "12.5 - 50.0",
+          "materials": ["Paddy-field clay", "Fine silica sand"],
+          "curing": "Natural sun drying (2-3 days)",
+          "function": "Builds structural wall thickness and bridges thermal expansion between the face coat and outer shell."
+        },
+        {
+          "layer": 3,
+          "name": "Structural Backing",
+          "thickness_mm": "Variable (shell reinforcement)",
+          "materials": ["Coarse sand", "Clay", "Iron reinforcement rods/wires (for large castings)"],
+          "curing": "Full desiccation prior to dewaxing",
+          "function": "Adds high tensile strength and resists hydrostatic pressure during molten metal pouring."
+        }
+      ],
+      "alloy_specification": {
+        "name": "Panchaloha / Traditional Bronze",
+        "typical_ratio": "Copper (82%), Brass (15%), Lead (3%)"
+      }
+    },
+    {
+      "variant_name": "Odisha_Dhokra_Hollow_Casting",
+      "regions": ["Mayurbhanj", "Dhenkanal"],
+      "cad_design_rules": {
+        "casting_type": "Hollow core-supported investment casting",
+        "surface_topology": "Extruded ~1 mm continuous wax filaments and filigree coils",
+        "wall_thickness_control": "Uniform filament diameter (1.0 - 2.5 mm)"
+      },
+      "core_material": {
+        "base": "Black farmland soil (Kaali mitti) + cow dung + rice husk",
+        "surface_prep": "Coated with riverine alluvium, sun-dried 8-10 days, rubbed with crushed lima bean leaves for wax adhesion"
+      },
+      "pattern_material": {
+        "type": "Extrudable Filament Wax (Dhun Wax)",
+        "formulations": [
+          "Sal tree resin (Shorea robusta / Jhuna) boiled with mustard oil",
+          "Pure beeswax blended with Dammar resin/tar and nut oil, strained through linen"
+        ],
+        "extrusion_tooling": "Perforated brass/wooden die press (Pichki / Thassa)"
+      },
+      "mold_shell_layers": [
+        {
+          "layer": 1,
+          "name": "Face Coat",
+          "thickness_mm": "1.5 - 3.0",
+          "materials": ["Fine river soil", "Coal powder", "Water"],
+          "curing": "2-3 hours air dry; vent channels pierced",
+          "function": "Gently pressed onto delicate wax filaments to preserve filigree texture."
+        },
+        {
+          "layer": 2,
+          "name": "Intermediate Coat",
+          "thickness_mm": "6.0 - 15.0",
+          "materials": ["Fine river soil slurry"],
+          "curing": "2-3 hours air dry",
+          "function": "Bridges thermal expansion and locks filament impressions."
+        },
+        {
+          "layer": 3,
+          "name": "Structural Backing",
+          "thickness_mm": "15.0 - 30.0",
+          "materials": ["Red termite-mound soil (anthill clay)", "Uncharred rice husk"],
+          "curing": "Complete drying before furnace firing",
+          "function": "Uncharred rice husk burns out during firing to create micro-vents for gas permeability."
+        }
+      ],
+      "alloy_specification": {
+        "name": "Bell Metal / Brass-Bronze",
+        "typical_ratio": "Copper-rich brass/bronze alloy (~1050 °C pour)"
+      }
+    }
+  ],
+  "thermal_execution": {
+    "dewaxing": "Controlled heating to drain molten wax through runner; leaves negative cavity",
+    "pouring": "Continuous gravity pour of molten bronze/brass (~1050 °C) into preheated mold to eliminate air entrapment",
+    "demolding": "Destructive mechanical breakout of ceramic/clay shell after multi-day ambient cooling"
+  },
+  "references": [
+    "https://oorva.in/guides/swamimalai-bronze-lost-wax",
+    "https://en.wikipedia.org/wiki/Swamimalai_Bronze_Icons",
+    "https://nabannamela.com/craft_tales/the-lost-wax-metal-casting/",
+    "https://artlinecreation.in/making-of-dhokra/"
+  ]
+}

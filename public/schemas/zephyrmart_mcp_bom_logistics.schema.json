@@ -1,0 +1,76 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://bhuyanamitnishanka-debug.github.io/ZephyrMart-Physical-AI-CAD-Industrial-Supply-Chain-Exchange/schemas/zephyrmart_mcp_bom_logistics.schema.json",
+  "title": "ZephyrMart MCP BOM & Rapid Logistics Schema v1.0 (Demo)",
+  "description": "ZephyrMart-owned MCP-ready application payload schema linking 3D CAD Bills of Materials (BOM) to draft procurement requests, rapid logistics eligibility checks, and mandatory human buyer approval. Not an official Amazon Shopping MCP schema.",
+  "type": "object",
+  "required": ["schema_version", "source_agent", "project_context", "bom_items", "procurement", "logistics", "authorization"],
+  "properties": {
+    "schema_version": { "type": "string", "const": "1.0.0-demo" },
+    "source_agent": { "type": "string" },
+    "project_context": {
+      "type": "object",
+      "required": ["module_id", "cad_assembly_mode", "manufacturing_validation"],
+      "properties": {
+        "module_id": { "type": "string" },
+        "title": { "type": "string" },
+        "cad_assembly_mode": { "type": "string", "enum": ["EXPLODED_TO_ASSEMBLED", "ASSEMBLED", "SECTION_CUT"] },
+        "manufacturing_validation": { "type": "string", "enum": ["unverified", "lab_review"] }
+      }
+    },
+    "bom_items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "category", "quantity", "unit", "est_weight_kg", "routing_tier"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "category": { "type": "string" },
+          "quantity": { "type": "number", "minimum": 0 },
+          "unit": { "type": "string" },
+          "est_weight_kg": { "type": "number", "minimum": 0 },
+          "est_unit_inr": { "type": "number", "minimum": 0 },
+          "routing_tier": { "type": "string", "enum": ["rapid_drone_target", "same_day_ground", "heavy_freight"] },
+          "drone_eligible_requested_target": { "type": "boolean" },
+          "carrier_verification_required": { "type": "boolean" }
+        }
+      }
+    },
+    "procurement": {
+      "type": "object",
+      "required": ["status", "target_connector", "currency", "rfq_only"],
+      "properties": {
+        "status": { "type": "string", "enum": ["draft", "rfq_queued", "cancelled"] },
+        "target_connector": { "type": "string", "enum": ["none", "local_rfq_demo", "mcp_server_pending"] },
+        "currency": { "type": "string" },
+        "rfq_only": { "type": "boolean" }
+      }
+    },
+    "logistics": {
+      "type": "object",
+      "required": ["rapid_delivery_target_minutes", "drone_eligibility_verified", "order_bundling_requested", "secure_pickup_required"],
+      "properties": {
+        "rapid_delivery_target_minutes": { "type": "integer", "minimum": 1 },
+        "drone_eligibility_verified": { "type": "boolean" },
+        "order_bundling_requested": { "type": "boolean" },
+        "secure_pickup_required": { "type": "boolean" },
+        "origin_hub": { "type": "string" },
+        "corridor_concept": { "type": "string" },
+        "live_tracking_enabled": { "type": "boolean" },
+        "disclaimer": { "type": "string" }
+      }
+    },
+    "authorization": {
+      "type": "object",
+      "required": ["buyer_approval_required", "buyer_approved", "allow_automatic_purchase", "test_mode"],
+      "properties": {
+        "buyer_approval_required": { "type": "boolean" },
+        "buyer_approved": { "type": "boolean" },
+        "allow_automatic_purchase": { "type": "boolean", "const": false },
+        "test_mode": { "type": "boolean" }
+      }
+    }
+  }
+}

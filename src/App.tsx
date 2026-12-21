@@ -61,6 +61,7 @@ import { CartDrawer } from './components/CartDrawer';
 import { OrderConfirmModal } from './components/OrderConfirmModal';
 import { AiSettingsModal } from './components/AiSettingsModal';
 import { EngineeringAcademy } from './components/EngineeringAcademy';
+import { DigitalTwinsWorkspace } from './components/DigitalTwinsWorkspace';
 
 const STORAGE_KEY = 'zephyrmart_state_v1';
 
@@ -1129,6 +1130,8 @@ export default function App() {
               onRegisterCadApi={handleRegisterCadApi}
             />
           )}
+
+          {activeTab === 'digital_twins' && <DigitalTwinsWorkspace />}
 
           {activeTab === 'academy' && (
             <div className="space-y-4">

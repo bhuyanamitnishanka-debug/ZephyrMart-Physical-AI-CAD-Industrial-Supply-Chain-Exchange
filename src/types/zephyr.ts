@@ -4,6 +4,7 @@ export type WorkspaceTab =
   | 'overview'
   | 'marketplace'
   | 'cad_studio'
+  | 'digital_twins'
   | 'academy'
   | 'supply_chain'
   | 'ai_agents';

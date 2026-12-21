@@ -1,0 +1,118 @@
+{
+  "schema_version": "1.0.0-demo",
+  "source_agent": "ZephyrMart-Physical-AI-CAD",
+  "project_context": {
+    "module_id": "IND-CAST-MADHUCHISTAVIDHANA-001",
+    "title": "Madhuchistavidhana & Odisha Dhokra Investment Casting BOM",
+    "cad_assembly_mode": "EXPLODED_TO_ASSEMBLED",
+    "manufacturing_validation": "unverified"
+  },
+  "bom_items": [
+    {
+      "id": "BOM-WAX-01",
+      "name": "Pure Natural Beeswax (Filtered)",
+      "category": "Pattern Wax (4 parts)",
+      "quantity": 0.8,
+      "unit": "kg",
+      "est_weight_kg": 0.8,
+      "est_unit_inr": 620,
+      "routing_tier": "rapid_drone_target",
+      "drone_eligible_requested_target": true,
+      "carrier_verification_required": true
+    },
+    {
+      "id": "BOM-RSN-02",
+      "name": "Dammar Resin / Sal Tree Jhuna (Shorea robusta)",
+      "category": "Binder Resin (4 parts)",
+      "quantity": 0.8,
+      "unit": "kg",
+      "est_weight_kg": 0.8,
+      "est_unit_inr": 480,
+      "routing_tier": "rapid_drone_target",
+      "drone_eligible_requested_target": true,
+      "carrier_verification_required": true
+    },
+    {
+      "id": "BOM-OIL-03",
+      "name": "Cold-Pressed Groundnut / Mustard Oil",
+      "category": "Plasticizer (1 part)",
+      "quantity": 0.2,
+      "unit": "L",
+      "est_weight_kg": 0.2,
+      "est_unit_inr": 240,
+      "routing_tier": "rapid_drone_target",
+      "drone_eligible_requested_target": true,
+      "carrier_verification_required": true
+    },
+    {
+      "id": "BOM-CLY-04",
+      "name": "Fine River Silt + Charred Paddy Husk (Face Coat)",
+      "category": "Refractory Layer 1",
+      "quantity": 6,
+      "unit": "kg",
+      "est_weight_kg": 6.0,
+      "est_unit_inr": 45,
+      "routing_tier": "same_day_ground",
+      "drone_eligible_requested_target": false,
+      "carrier_verification_required": false
+    },
+    {
+      "id": "BOM-SND-05",
+      "name": "Silica Sand & Paddy-Field Clay (Thermal Bridge)",
+      "category": "Refractory Layer 2",
+      "quantity": 18,
+      "unit": "kg",
+      "est_weight_kg": 18.0,
+      "est_unit_inr": 22,
+      "routing_tier": "heavy_freight",
+      "drone_eligible_requested_target": false,
+      "carrier_verification_required": false
+    },
+    {
+      "id": "BOM-TRM-06",
+      "name": "Termite-Mound Clay + Uncharred Rice Husk (Porous Backing)",
+      "category": "Refractory Layer 3",
+      "quantity": 14,
+      "unit": "kg",
+      "est_weight_kg": 14.0,
+      "est_unit_inr": 28,
+      "routing_tier": "heavy_freight",
+      "drone_eligible_requested_target": false,
+      "carrier_verification_required": false
+    },
+    {
+      "id": "BOM-ALY-07",
+      "name": "Panchaloha / Traditional Bronze Ingot (82% Cu / 15% Brass / 3% Pb)",
+      "category": "Casting Alloy",
+      "quantity": 12,
+      "unit": "kg",
+      "est_weight_kg": 12.0,
+      "est_unit_inr": 940,
+      "routing_tier": "heavy_freight",
+      "drone_eligible_requested_target": false,
+      "carrier_verification_required": false
+    }
+  ],
+  "procurement": {
+    "status": "draft",
+    "target_connector": "none",
+    "currency": "INR",
+    "rfq_only": true
+  },
+  "logistics": {
+    "rapid_delivery_target_minutes": 30,
+    "drone_eligibility_verified": false,
+    "order_bundling_requested": true,
+    "secure_pickup_required": true,
+    "origin_hub": "BBI Air-Cargo Link (Proposed Concept)",
+    "corridor_concept": "BBI Airport -> Devi River Waterway & Rail -> Astaranga Port (~72 km Concept)",
+    "live_tracking_enabled": false,
+    "disclaimer": "Demo payload only. Rapid 30-min drone routing is a requested target requiring real carrier verification; no live Amazon MCP or Prime Air API is connected."
+  },
+  "authorization": {
+    "buyer_approval_required": true,
+    "buyer_approved": false,
+    "allow_automatic_purchase": false,
+    "test_mode": true
+  }
+}

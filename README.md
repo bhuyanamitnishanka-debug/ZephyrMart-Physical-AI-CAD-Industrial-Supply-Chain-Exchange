@@ -9,7 +9,7 @@ Live Demo URL: **https://bhuyanamitnishanka-debug.github.io/ZephyrMart-Physical-
 
 This repository hosts the complete public build of **Project Zephyr × ZephyrMart**, combining:
 
-- **ZephyrMart 2.0 Industrial Engineering Cockpit** — Deep navy sidebar navigation across 6 separated workspaces (`Overview`, `Industrial Marketplace`, `AI CAD Studio`, `Engineering Academy`, `Supply Chain & RFQ`, `AI Agent Center`) with clean light cards, industrial yellow accents, graphite 3D viewport, and explicit labels distinguishing demo/illustrative models from calculated estimates.
+- **ZephyrMart 2.0 Industrial Engineering Cockpit** — Deep navy sidebar navigation across 7 separated workspaces (`Overview`, `Industrial Marketplace`, `AI CAD Studio`, `Digital Twins`, `Engineering Academy`, `Supply Chain & RFQ`, `AI Agent Center`) with clean light cards, industrial yellow accents, graphite 3D viewport, and explicit labels distinguishing demo/illustrative models from calculated estimates.
 - **Voice-Controlled Physical-AI 3D CAD Studio (+ AxiomCAD Merge)** — 3-pane pro workstation (Component Tree | Graphite 3D Viewport | Engineering Properties + expandable AI command drawer) with AutoCAD/SolidWorks/CATIA modes, **section-cut clipping plane**, **binary STL geometry export**, AR/VR spatial preview, exploded assembly animation, thermal/stress heat-map overlay, and 2D blueprint SVG fallback.
 - **11 Parametric 3D Industrial Models** — 500N Micro-Turbojet Engine, 100 kWh Modular BESS Battery Rack, 5-Axis CNC Electro-Spindle, 20-Ton Hydraulic C-Frame Press, Helical Planetary Gearbox, Centrifugal Multistage Fluid Pump, 25 kW Induction Billet Furnace, Investment Casting Turbine Blade, **Hydro Data Center Pod (AxiomCAD)**, **6-DOF Articulated Robotic Arm (AxiomCAD)**, and Custom Parametric Component.
 - **End-to-End B2B Supply-Chain Exchange** — Searchable demo catalog, streamlined RFQ cart checkout, simulated bulk pricing & 30/60/90-day credit/EMI calculator, and weight-based heavy-freight quoting with a 5-stage local shipment tracker.
@@ -93,6 +93,28 @@ Inspired by companion project **[Yantra-Scan3D IDE](https://bhuyanamitnishanka-d
 
 - **In-Browser Printability Check**: Computes signed-triangle volume, mm bounding box, estimated PLA/PETG weight (`g`), rough print time, and 250×250×250 mm desktop bed fit (labeled `Est.`).
 - **Local Sketch Overlay**: Upload a hand-drawn sketch or blueprint photo right inside the 3D Studio with opacity control — files stay strictly inside your browser.
+
+---
+
+## Madhuchistavidhana & Odisha Dhokra Lost-Wax Casting Module
+
+Inside **Engineering Academy → Investment Casting**, ZephyrMart now includes a structured digital-twin module (`IND-CAST-MADHUCHISTAVIDHANA-001`) uniting traditional Indian metallurgy with interactive WebGL visualization:
+
+- **Interactive Three.js 3D Exploded-to-Assembly Viewer**: Switch between **Odisha Dhokra (Hollow)** (black-soil clay core + armature pins) and **Chola Solid (4:4:1)**, slide layers from Assembled (`0%`) to Exploded (`100%`), toggle `1050°C Pour` thermal glow and wireframe mesh, and inspect all three cutaway refractory clay coats plus reinforcing wire bands.
+- **CAD Process Schematic & Bilingual Flow**: Features the `IND-CAST-001-A` 6-stage blueprint diagram, wax/resin formulation comparison, three-tier refractory clay coat table, and English / ଓଡ଼ିଆ arrow-flow engineering essay.
+- **Machine-Readable AI/RAG Dataset**: Served directly at [`./data/madhuchistavidhana_cad.json`](./public/data/madhuchistavidhana_cad.json) with one-click download inside the academy lab.
+
+---
+
+## Digital Twins Studio & MCP BOM Logistics Schema v1.0
+
+The dedicated **Digital Twins** workspace adds three browser-native 3D engineering prototypes:
+
+- **Tri-Modal Corridor 3D Walkthrough** (`IND-TRI-LOG-2026-A`) — Animated Three.js concept fly-through spanning **BBI Airport → Devi River Waterway + River-Bank Freight Rail + NH/SH Expressway → Astaranga All-Weather Port** (~72 km proposed concept) with 4 camera chapters, Day/Night & Wireframe modes, `.webm` `MediaRecorder` clip export, isometric blueprint ([`./assets/aistudio/image_ba4350a4.png`](./public/assets/aistudio/image_ba4350a4.png)), and an illustrative 6-zone CAPEX/revenue table (`₹229 Cr` total, `₹57.6 Cr/yr`, `~4.0 yrs` — labeled as a *conceptual engineering estimate*).
+- **360° Rotating Glass Auto Showroom** — Interactive 6.0 m motorized rotating glass pavilion concept inspired by NH-16 Zone 06 featuring Solid/Wireframe, **Exploded Chassis & HV Battery Pack**, trim/color customization, INR/USD pricing, simulated trade-in slider, and local dealer inquiry JSON export (*Concept Configurator — No Live Dealer API*).
+- **Lost-Wax 3D Twin & MCP BOM Bridge** — Upgraded cutaway viewer with rotating 3D sprite callouts and directional assembly arrows paired with an inspectable **ZephyrMart MCP BOM & Rapid Logistics Schema v1.0** ([`./schemas/zephyrmart_mcp_bom_logistics.schema.json`](./public/schemas/zephyrmart_mcp_bom_logistics.schema.json)) and demo payload ([`./data/zephyrmart_mcp_logistics.json`](./public/data/zephyrmart_mcp_logistics.json)) featuring weight-based routing tiers (`rapid_drone_target` marked unverified, `same_day_ground`, `heavy_freight`), CSV RFQ export, and mandatory buyer approval (`allow_automatic_purchase: false`).
+
+> **Honest Prototype Notice**: All corridor routes, financial estimates, auto retail quotes, and rapid drone targets are illustrative concepts only — not surveyed, permitted, government-approved, or connected to any live Amazon MCP, Prime Air, or dealer inventory API.
 
 ---
 

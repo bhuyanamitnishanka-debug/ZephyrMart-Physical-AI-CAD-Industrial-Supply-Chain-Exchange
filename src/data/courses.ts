@@ -134,6 +134,8 @@ export const ENGINEERING_COURSES: EngineeringCourse[] = [
       { id: 'inv-2', title: 'Ceramic Core & Cooling Passage Drafting', durationMin: 60, labTask: 'Inspect exploded internal cooling channels in the 3D blade view.' },
       { id: 'inv-3', title: 'Gating, Sprue & Feeder Riser Calculations', durationMin: 55, labTask: 'Calculate modulus ratio to prevent hot-tear porosity at fir-tree root.' },
       { id: 'inv-4', title: 'NDT Inspection Sheets & Foundry RFQ Specs', durationMin: 40, labTask: 'Generate formal Word (.doc) engineering spec for casting RFQs.' },
+      { id: 'inv-5', title: 'Madhuchistavidhana & Odisha Dhokra Wax/Core Lab', durationMin: 45, labTask: 'Compare Chola 4:4:1 carvable wax vs Jhuna/mustard-oil Dhun filament extrusion in the 3D Lost-Wax Viewer.' },
+      { id: 'inv-6', title: 'Three-Tier Refractory Shell & Gravity Pour Schema', durationMin: 40, labTask: 'Inspect termite-mound + rice-husk gas vents and download madhuchistavidhana_cad.json for RAG ingestion.' },
     ],
   },
   {

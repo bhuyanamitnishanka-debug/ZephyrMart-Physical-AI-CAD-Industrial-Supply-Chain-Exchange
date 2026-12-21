@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookOpen, Box, CheckCircle2, Circle, Download, FileSpreadsheet, FileText } from 'lucide-react';
+import { BookOpen, Box, CheckCircle2, Circle, Download, ExternalLink, FileCode2, FileSpreadsheet, FileText } from 'lucide-react';
 import {
   CourseDisciplineId,
   EngineeringCourse,
@@ -8,6 +8,13 @@ import {
   MaterialId,
 } from '../types/zephyr';
 import { ENGINEERING_COURSES } from '../data/courses';
+import {
+  CLAY_COAT_ARCHITECTURE,
+  MADHUCHISTAVIDHANA_META,
+  PROCESS_STAGES_EN,
+  PROCESS_STAGES_OR,
+} from '../data/madhuchistavidhana';
+import { LostWaxViewer } from './cad/LostWaxViewer';
 
 interface EngineeringAcademyProps {
   lang: Language;
@@ -156,9 +163,11 @@ export function EngineeringAcademy({
   onExportSyllabus,
 }: EngineeringAcademyProps) {
   const [expanded, setExpanded] = useState(true);
+  const [essayLang, setEssayLang] = useState<'en' | 'or'>(lang === 'or' ? 'or' : 'en');
   const course = ENGINEERING_COURSES.find((c) => c.id === activeCourseId) ?? ENGINEERING_COURSES[0];
   const doneCount = course.modules.filter((m) => completedModuleIds.includes(m.id)).length;
   const pct = Math.round((doneCount / course.modules.length) * 100);
+  const processStages = essayLang === 'or' ? PROCESS_STAGES_OR : PROCESS_STAGES_EN;
 
   return (
     <section
@@ -309,6 +318,165 @@ export function EngineeringAcademy({
               </div>
             </div>
           </div>
+
+          {/* Dedicated Madhuchistavidhana & Odisha Dhokra Lost-Wax Digital Twin Module */}
+          {course.id === 'investment_casting' && (
+            <div className="pt-5 border-t border-slate-200 space-y-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2 mb-1">
+                    <span className="font-mono-num text-[10px] font-semibold px-2 py-0.5 rounded bg-[#142238] text-[#FFC400]">
+                      {MADHUCHISTAVIDHANA_META.processId}
+                    </span>
+                    <span className="text-[11px] font-medium text-slate-500">
+                      {MADHUCHISTAVIDHANA_META.alloyRatio} · ~{MADHUCHISTAVIDHANA_META.pourTempC} °C Pour
+                    </span>
+                  </div>
+                  <h3 className="font-display text-base font-bold text-[#142238]">
+                    {MADHUCHISTAVIDHANA_META.title}
+                  </h3>
+                  <p className="text-xs text-slate-600 mt-0.5 max-w-2xl">
+                    {MADHUCHISTAVIDHANA_META.subtitle}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <a
+                    href={MADHUCHISTAVIDHANA_META.jsonUrl}
+                    download="madhuchistavidhana_cad.json"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#FFC400] hover:bg-[#eab308] px-3 py-2 text-xs font-bold text-[#142238] transition-colors whitespace-nowrap"
+                  >
+                    <FileCode2 className="w-3.5 h-3.5" />
+                    Download AI/RAG JSON
+                  </a>
+                  <a
+                    href={MADHUCHISTAVIDHANA_META.jsonUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 px-3 py-2 text-xs font-semibold text-[#142238] transition-colors whitespace-nowrap"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    Inspect JSON
+                  </a>
+                </div>
+              </div>
+
+              {/* 2-Column Visual Showcase: 3D Exploded Viewer + Process Blueprint */}
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-stretch">
+                <div className="xl:col-span-7">
+                  <LostWaxViewer />
+                </div>
+                <figure className="xl:col-span-5 flex flex-col rounded-xl overflow-hidden border border-slate-200 bg-[#0b132b]">
+                  <img
+                    src={MADHUCHISTAVIDHANA_META.blueprintImage}
+                    alt="Madhuchistavidhana and Odisha Dhokra 6-stage investment casting CAD process schematic"
+                    className="w-full h-full object-contain bg-[#0b132b] flex-1"
+                  />
+                  <figcaption className="px-3 py-2 bg-[#0e141c] border-t border-slate-700/80 text-[10px] font-mono-num text-slate-300">
+                    DWG NO: IND-CAST-001-A · Reference Process Diagram (Core → Wax → 3-Tier Shell → Dewax → Pour → Breakout)
+                  </figcaption>
+                </figure>
+              </div>
+
+              {/* Wax & Resin Formulation Comparison Cards */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-1.5">
+                  <div className="text-xs font-bold text-[#142238]">
+                    Chola / Swamimalai Carvable Wax (Solid Casting)
+                  </div>
+                  <div className="font-mono-num text-[11px] text-[#9a7200] font-semibold">
+                    Beeswax (4) : Dammar Resin / Kungiliyam (4) : Groundnut Oil (1)
+                  </div>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Resin and oil are melted together, stirred with beeswax, and strained through linen into cold water to form a rigid, undercut-capable solid carving block with zero draft angles.
+                  </p>
+                </div>
+                <div className="rounded-xl border border-slate-200 bg-amber-50/40 p-4 space-y-1.5">
+                  <div className="text-xs font-bold text-[#142238]">
+                    Odisha Dhokra Extrudable &ldquo;Dhun&rdquo; Wax (Hollow Casting)
+                  </div>
+                  <div className="font-mono-num text-[11px] text-[#9a7200] font-semibold">
+                    Sal Resin (Jhuna / Shorea robusta) + Mustard Oil · 1.0–2.5 mm filaments
+                  </div>
+                  <p className="text-xs text-slate-600 leading-relaxed">
+                    Practiced in Mayurbhanj and Dhenkanal over a sun-dried black-soil core rubbed with crushed lima bean leaves; wax threads are extruded through a perforated die press (<em>Pichki / Thassa</em>).
+                  </p>
+                </div>
+              </div>
+
+              {/* Three-Tier Refractory Clay Coat Architecture Table */}
+              <div className="rounded-xl border border-slate-200 overflow-hidden">
+                <div className="px-4 py-2.5 bg-[#142238] text-white text-xs font-semibold">
+                  Three-Tier Refractory Clay Coat Architecture
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs text-left border-collapse">
+                    <thead className="bg-slate-100 text-[#142238] border-b border-slate-200">
+                      <tr>
+                        <th className="px-3.5 py-2.5 font-semibold whitespace-nowrap">Layer</th>
+                        <th className="px-3.5 py-2.5 font-semibold">Chola / Swamimalai (Solid)</th>
+                        <th className="px-3.5 py-2.5 font-semibold">Odisha Dhokra (Hollow)</th>
+                        <th className="px-3.5 py-2.5 font-semibold">Engineering Function</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 bg-white text-slate-700">
+                      {CLAY_COAT_ARCHITECTURE.map((row) => (
+                        <tr key={row.layer} className="align-top">
+                          <td className="px-3.5 py-2.5 font-semibold text-[#142238] whitespace-nowrap">
+                            {row.layer}
+                          </td>
+                          <td className="px-3.5 py-2.5 leading-relaxed">{row.cholaSpec}</td>
+                          <td className="px-3.5 py-2.5 leading-relaxed">{row.dhokraSpec}</td>
+                          <td className="px-3.5 py-2.5 leading-relaxed">{row.functionText}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Bilingual Process Flow Essay (English / ଓଡ଼ିଆ) */}
+              <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="font-display text-xs font-bold uppercase tracking-wide text-[#142238]">
+                    End-to-End Casting Process Flow
+                  </h4>
+                  <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-[11px] font-semibold">
+                    <button
+                      type="button"
+                      onClick={() => setEssayLang('en')}
+                      className={`px-2.5 py-1 rounded-md cursor-pointer transition-colors ${
+                        essayLang === 'en' ? 'bg-[#142238] text-white' : 'text-slate-600 hover:text-[#142238]'
+                      }`}
+                    >
+                      English
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEssayLang('or')}
+                      className={`px-2.5 py-1 rounded-md cursor-pointer transition-colors ${
+                        essayLang === 'or' ? 'bg-[#142238] text-white' : 'text-slate-600 hover:text-[#142238]'
+                      }`}
+                    >
+                      ଓଡ଼ିଆ
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {processStages.map((st) => (
+                    <div key={st.step} className="rounded-lg border border-slate-200 bg-slate-50 p-3 space-y-1.5">
+                      <div className="text-xs font-bold text-[#142238]">{st.title}</div>
+                      <div className="text-[11px] font-mono-num text-[#9a7200] leading-snug">
+                        {st.flow}
+                      </div>
+                      <p className="text-[11px] text-slate-600 leading-relaxed">{st.note}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
     </section>
