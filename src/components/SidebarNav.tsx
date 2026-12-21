@@ -15,6 +15,7 @@ import {
   X,
 } from 'lucide-react';
 import { WorkspaceTab } from '../types/zephyr';
+import sidebarGlowImg from '../assets/images/zephyr_sidebar_glow_1797868588577.jpg';
 
 interface SidebarNavProps {
   activeTab: WorkspaceTab;
@@ -54,7 +55,12 @@ export function SidebarNav({
   onOpenHelp,
 }: SidebarNavProps) {
   const sidebarBody = (
-    <div className="flex h-full w-60 flex-col bg-[#142238] text-slate-200 select-none">
+    <div
+      className="sidebar-glow-bg relative flex h-full w-60 flex-col bg-[#142238] text-slate-200 select-none overflow-hidden"
+      style={{
+        backgroundImage: `linear-gradient(180deg, #142238 0%, rgba(20,34,56,0.92) 60%, rgba(14,25,42,0.72) 100%), url(${sidebarGlowImg})`,
+      }}
+    >
       {/* Brand header */}
       <div className="flex items-center justify-between gap-2 px-4 py-4 border-b border-white/10">
         <button
@@ -212,16 +218,16 @@ export function SidebarNav({
       </div>
 
       {/* Bottom utilities */}
-      <div className="mt-auto px-3 py-4 border-t border-white/10 space-y-1">
+      <div className="mt-auto px-3 py-4 border-t border-white/10 space-y-1 bg-[#0e192a]/55 backdrop-blur-[2px]">
         <button
           type="button"
           onClick={() => {
             onOpenSettings();
             onCloseMobile();
           }}
-          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-300 hover:bg-white/8 hover:text-white cursor-pointer"
+          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-200 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
         >
-          <Settings className="w-4 h-4 text-slate-400" />
+          <Settings className="w-4 h-4 text-slate-300" />
           AI &amp; Model Settings
         </button>
         <button
@@ -230,9 +236,9 @@ export function SidebarNav({
             onOpenHelp();
             onCloseMobile();
           }}
-          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-300 hover:bg-white/8 hover:text-white cursor-pointer"
+          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-slate-200 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
         >
-          <HelpCircle className="w-4 h-4 text-slate-400" />
+          <HelpCircle className="w-4 h-4 text-slate-300" />
           Demo Guide &amp; Disclaimers
         </button>
       </div>

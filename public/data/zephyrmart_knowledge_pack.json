@@ -1,0 +1,93 @@
+{
+  "knowledge_pack_id": "VASUKI-ZEPHYRMART-BCPPER-2026",
+  "engine": "ZephyrMart Physical-AI CAD & Digital Twin Studio",
+  "region": "Bhubaneswar-Cuttack-Puri-Paradeep Economic Region (BCPPER), Odisha, India",
+  "status": "conceptual_prototype_not_surveyed_or_permitted",
+  "disclaimer": "All corridor alignments, financial models, vehicle pricing, and rapid drone targets are conceptual engineering estimates for browser simulation and portfolio demonstration. No live Amazon MCP, Prime Air, or dealer inventory API is connected.",
+  "modules": {
+    "tri_modal_logistics_corridor": {
+      "name": "BBI Airport to Astaranga All-Weather Port Supply Chain Corridor",
+      "drawing_no": "IND-TRI-LOG-2026-A",
+      "corridor_length_km": 72,
+      "regional_nodes": [
+        "Bhubaneswar (Tech Ecosystem & BBI Air Cargo)",
+        "Cuttack (Commercial & MSME Industrial Base)",
+        "Puri (Tourism & Aerotropolis Gateway)",
+        "Paradip / Astaranga (Port-Led Coastal Industrialization)"
+      ],
+      "arteries": [
+        "Devi River Bank Class-V Inland Waterway (3.5m-4.5m conceptual draft for electric/LNG barges)",
+        "Dedicated Flood-Elevated River-Bank Double-Track Freight Railway",
+        "Bhubaneswar-Puri NH/SH Expressway Connector with EV Fast-Charging Plazas"
+      ],
+      "real_estate_zoning": [
+        {
+          "tier": "01. Frontline Transit Anchor",
+          "placement": "Directly facing the River-Bank Railway Line & NH/SH Interchange",
+          "asset": "Flagship 360° Rotating Glass Auto Showroom (6.0m motorized turntable concept, EV charging plaza & delivery bay)",
+          "economic_role": "High-visibility digital mobility & retail anchor connecting rail commuters and highway traffic"
+        },
+        {
+          "tier": "02. Riverfront Ecological Buffer",
+          "placement": "Devi River Bank",
+          "asset": "IS 16014 Polymer-Coated Gabion Promenade, botanical green buffer & shallow-draft barge terminals",
+          "economic_role": "Flood-resilient embankment stabilization paired with low-emission bulk river freight"
+        },
+        {
+          "tier": "03. Mid-Tier Commercial & Tech Belt",
+          "placement": "Behind River-Bank Freight Railway & Expressway",
+          "asset": "BCPPER Glass Tech Towers, AI/CAD R&D workspaces, solar-roofed cold-storage & bonded warehouses",
+          "economic_role": "Commercial lease hub and regional industrial logistics consolidation"
+        },
+        {
+          "tier": "04. Eco-Residential & Institutional Zone",
+          "placement": "Outer Green Corridor Spine",
+          "asset": "Low-rise sustainable eco-villas, engineering skill centers & hydroponic agro-parks",
+          "economic_role": "Transit-oriented workforce housing and sustainable urban balance"
+        }
+      ],
+      "zones": [
+        { "zone": "Zone 01", "segment": "BBI Airport Air-Cargo Link", "capex_cr": 28.5, "annual_rev_cr": 8.4, "payback_yrs": 3.4 },
+        { "zone": "Zone 02", "segment": "River-Bank Rail & NH/SH Spur", "capex_cr": 16.2, "annual_rev_cr": 4.9, "payback_yrs": 3.3 },
+        { "zone": "Zone 03", "segment": "Devi River Waterway (Class-V)", "capex_cr": 42.0, "annual_rev_cr": 9.6, "payback_yrs": 4.4 },
+        { "zone": "Zone 04", "segment": "River-Bank Freight Rail Spine", "capex_cr": 68.5, "annual_rev_cr": 15.8, "payback_yrs": 4.3 },
+        { "zone": "Zone 05", "segment": "BCPPER Tech & Agro Real Estate", "capex_cr": 19.8, "annual_rev_cr": 5.4, "payback_yrs": 3.7 },
+        { "zone": "Zone 06", "segment": "Astaranga All-Weather Port", "capex_cr": 54.0, "annual_rev_cr": 13.5, "payback_yrs": 4.0 }
+      ],
+      "financial_summary": {
+        "total_capex_inr_cr": 229.0,
+        "annual_revenue_inr_cr": 57.6,
+        "blended_payback_years": 4.0,
+        "estimate_type": "conceptual_engineering_estimate"
+      }
+    },
+    "concept_auto_showroom_and_mcp": {
+      "schema_ref": "./schemas/zephyrmart_mcp_bom_logistics.schema.json",
+      "payload_ref": "./data/zephyrmart_mcp_logistics.json",
+      "live_dealer_api_connected": false,
+      "live_amazon_mcp_connected": false,
+      "buyer_approval_required": true,
+      "allow_automatic_purchase": false,
+      "routing_tiers": {
+        "under_5_lbs": "Rapid Drone Delivery Target (Unverified — requires carrier approval)",
+        "medium_5_to_25_lbs": "Same-Day Ground Freight",
+        "heavy_over_25_lbs": "Heavy Freight / River-Bank Rail & Barge Concept"
+      }
+    },
+    "traditional_metallurgy_cad": {
+      "module_id": "IND-CAST-MADHUCHISTAVIDHANA-001",
+      "process": "Madhuchistavidhana & Odisha Dhokra Zero-Weld Investment Casting",
+      "wax_resin_ratio": {
+        "pure_beeswax": 4,
+        "dammar_resin_jhuna": 4,
+        "groundnut_or_mustard_oil": 1
+      },
+      "refractory_shell_tiers": [
+        "Coat 1 (3mm): Fine alluvial riverbed silt + coal/husk ash",
+        "Coat 2 (15-50mm): Paddy-field clay + silica sand thermal bridge",
+        "Coat 3 (Structural): Red termite-mound soil + uncharred rice husk micro-vents"
+      ],
+      "alloy_composition": "Copper 82%, Brass 15%, Lead 3% (1050°C gravity pour)"
+    }
+  }
+}

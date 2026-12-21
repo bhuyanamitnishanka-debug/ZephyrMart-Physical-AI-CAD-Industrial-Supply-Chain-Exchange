@@ -887,7 +887,7 @@ export default function App() {
     'Ask to modify dimensions, switch materials, toggle section cut, or estimate shipping.';
 
   return (
-    <div className="min-h-screen flex bg-[#F8FAFC] text-[#142238]">
+    <div className="min-h-screen flex bg-[#F4F6F9] text-[#142238]">
       {/* Persistent Left Cockpit Sidebar (#142238) */}
       <SidebarNav
         activeTab={activeTab}
@@ -940,7 +940,7 @@ export default function App() {
                     setActiveTab('marketplace');
                   }
                 }}
-                placeholder="Search equipment, components, CAD models, AxiomCAD..."
+                placeholder="Search equipment, CAD models, AxiomCAD, Digital Twins..."
                 className="w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-3 py-2 text-sm text-[#142238] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#FFC400] focus:bg-white"
               />
             </form>
